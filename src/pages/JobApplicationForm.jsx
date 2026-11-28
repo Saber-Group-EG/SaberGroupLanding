@@ -12,6 +12,10 @@ import {
   getApiErrorMessage,
 } from '../api/formsApi';
 import Swal from 'sweetalert2';
+import {
+  isVerificationRequiredError,
+  verifyApplicantContact,
+} from '../utils/applicantVerification';
 import { useTranslation } from '../i18n/hooks/useTranslation';
 import { getJobPositions } from '../store/slices/jobPositionsSlice';
 import valoraLogo from '/auth-logo.png';
@@ -432,16 +436,6 @@ const JobApplicationForm = () => {
     return Object.values(value).some((entry) => hasMeaningfulValue(entry));
   };
 
-  const stringifyForDisplay = (value, maxChars = 20000) => {
-    try {
-      const serialized = JSON.stringify(value, null, 2);
-      if (serialized.length <= maxChars) return serialized;
-      return `${serialized.slice(0, maxChars)}\n... [truncated]`;
-    } catch (error) {
-      return String(value);
-    }
-  };
-
   const mergeGroupRows = (primaryRows, secondaryRows) => {
     const first = Array.isArray(primaryRows) ? primaryRows : [];
     const second = Array.isArray(secondaryRows) ? secondaryRows : [];
@@ -521,15 +515,6 @@ const JobApplicationForm = () => {
   const toReadableLabel = (raw) => {
     if (!raw || typeof raw !== 'string') return '';
     return raw.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
-  };
-
-  const escapeHtml = (value = '') => {
-    return String(value)
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('"', '&quot;')
-      .replaceAll("'", '&#39;');
   };
 
   const getTranslatedOrFallback = (key, fallback) => {
@@ -1491,6 +1476,17 @@ const JobApplicationForm = () => {
         }
       }
 
+      // Companies that require it: confirm the email / WhatsApp number first.
+      const verificationToken = await verifyApplicantContact({
+        companyId,
+        email: applicantEmail,
+        phone: applicantPhone,
+        isArabic,
+      });
+      if (verificationToken === null) {
+        return;
+      }
+
       const finalCustomResponses = { ...values.customResponses };
 
       // Always process declared group fields so none are missed due state-key drift.
@@ -1782,9 +1778,28 @@ const JobApplicationForm = () => {
         source: getTrafficSource(),
         website: honeypotRef.current?.value || '',
         formStartedAt: formStartedAtRef.current,
+        ...(verificationToken ? { verificationToken } : {}),
       };
 
-      const response = await submitApplicant(payload);
+      let response;
+      try {
+        response = await submitApplicant(payload);
+      } catch (submitError) {
+        // The server says this company requires a verified email / WhatsApp
+        // number and the form didn't get one (the status check failed or was
+        // out of date). Ask for the code now and send the application again,
+        // instead of showing the applicant an error.
+        if (!isVerificationRequiredError(submitError)) throw submitError;
+        const retryToken = await verifyApplicantContact({
+          companyId,
+          email: applicantEmail,
+          phone: applicantPhone,
+          isArabic,
+          required: true,
+        });
+        if (!retryToken) return;
+        response = await submitApplicant({ ...payload, verificationToken: retryToken });
+      }
 
       await Swal.fire({
         icon: 'success',
@@ -1807,30 +1822,19 @@ const JobApplicationForm = () => {
         t('joinUs:submissionError') || 'Failed to submit application'
       );
 
-      const backendPayload = error?.response?.data;
-      const isAxiosError = Boolean(error?.response);
-
-      const backendFullError = isAxiosError
-        ? typeof backendPayload === 'string' && backendPayload.trim()
-          ? backendPayload
-          : backendPayload !== undefined
-            ? stringifyForDisplay(backendPayload)
-            : exactErrorMessage
-        : error?.message || exactErrorMessage;
-
-      const useHtmlErrorBody =
-        isAxiosError &&
-        backendPayload !== undefined &&
-        typeof backendPayload !== 'string';
+      // Show the applicant a plain sentence, never the raw server payload
+      // (that stays in the console above for debugging).
+      const looksLikeMarkup = /<[a-z!/][\s\S]*>/i.test(exactErrorMessage);
+      const friendlyMessage =
+        looksLikeMarkup || exactErrorMessage.length > 300
+          ? t('joinUs:submissionError') || 'Failed to submit application'
+          : exactErrorMessage;
 
       Swal.close();
       await Swal.fire({
         icon: 'error',
         title: t('joinUs:error') || 'Error',
-        text: useHtmlErrorBody ? undefined : backendFullError,
-        html: useHtmlErrorBody
-          ? `<pre style="max-height:260px;overflow:auto;background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;text-align:${isArabic ? 'right' : 'left'};white-space:pre-wrap;word-break:break-word;">${escapeHtml(backendFullError)}</pre>`
-          : undefined,
+        text: friendlyMessage,
         confirmButtonText: t('common:ok') || 'OK',
         confirmButtonColor: '#ef4444',
       });
