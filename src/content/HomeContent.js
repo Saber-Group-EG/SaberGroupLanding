@@ -237,6 +237,11 @@ const homeContent = {
       bannerText:
         'We are constantly seeking brilliant storytellers, editors, and engineers.',
       bannerCta: 'APPLY FOR OPEN ROLES',
+      badgeCrew: 'Crew',
+      badgeTalent: 'Talent',
+      showAll: 'Show all {n} members',
+      showLess: 'Show less',
+      alumni: 'Alumni',
     },
 
     joinTeam: {
@@ -772,6 +777,11 @@ const homeContent = {
       bannerText:
         'نبحث باستمرار عن سردين قصص مبدعين، ومونتيرين، ومهندسين متميزين.',
       bannerCta: 'قدّم لوظائف شاغرة',
+      badgeCrew: 'فريق العمل',
+      badgeTalent: 'موهبة',
+      showAll: 'عرض كل الأعضاء ({n})',
+      showLess: 'عرض أقل',
+      alumni: 'عملوا معنا',
     },
 
     joinTeam: {

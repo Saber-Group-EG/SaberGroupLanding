@@ -1,9 +1,36 @@
-import { useState } from 'react';
-import { Sparkles, UserPlus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Sparkles, UserPlus } from 'lucide-react';
 import { useHomeCopy } from '../../i18n/hooks/useHomeCopy';
-import { useHorizontalScroll } from './useHorizontalScroll';
 
-const SKELETON_IDS = ['member-1', 'member-2', 'member-3', 'member-4', 'member-5'];
+const SKELETON_IDS = ['member-1', 'member-2', 'member-3', 'member-4', 'member-5', 'member-6', 'member-7', 'member-8'];
+
+// Rows shown before "Show all": a tidy block on desktop, a short list on phones.
+const useVisibleCount = () => {
+  const query = '(max-width: 640px)';
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return narrow ? 6 : 16;
+};
+
+// Crew and talent in one list, three crew to one talent (talent with photos first), so both
+// badges show before "Show all" and the few photos break up the initials.
+const mixTeam = (members) => {
+  const crew = members.filter((m) => m.kind === 'crew');
+  const talent = members
+    .filter((m) => m.kind === 'talent')
+    .sort((a, b) => Boolean(b.avatar) - Boolean(a.avatar));
+  const list = [];
+  while (crew.length || talent.length) {
+    list.push(...crew.splice(0, 3));
+    if (talent.length) list.push(talent.shift());
+  }
+  return list;
+};
 
 const getMemberInitials = (name) =>
   String(name || '')
@@ -15,101 +42,117 @@ const getMemberInitials = (name) =>
     .join('')
     .toUpperCase();
 
-const MemberMedia = ({ member }) => {
+const SocialLinks = ({ member, name }) => {
+  const copy = useHomeCopy();
+  const link =
+    'w-7 h-7 rounded-full text-neutral-500 hover:text-white hover:bg-[#E5192D] flex items-center justify-center transition-colors';
+  return (
+    <div className="flex items-center gap-1 shrink-0">
+      {member.socials?.linkedin && (
+        <a href={member.socials.linkedin} target="_blank" rel="noreferrer" aria-label={`${copy.team.linkedinAria} — ${name}`} className={link}>
+          {/* Brand icons inlined because lucide-react v1 no longer exports Linkedin/Instagram */}
+          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+            <rect width="4" height="12" x="2" y="9" />
+            <circle cx="4" cy="4" r="2" />
+          </svg>
+        </a>
+      )}
+      {member.socials?.instagram && (
+        <a href={member.socials.instagram} target="_blank" rel="noreferrer" aria-label={`${copy.team.instagramAria} — ${name}`} className={link}>
+          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+            <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+          </svg>
+        </a>
+      )}
+    </div>
+  );
+};
+
+const MemberRow = ({ member, animate }) => {
   const copy = useHomeCopy();
   const [failed, setFailed] = useState(false);
   const name = typeof member.name === 'string' ? member.name : '';
-  const showPhoto =
-    !failed && typeof member.avatar === 'string' && member.avatar.trim() !== '';
+  const showPhoto = !failed && typeof member.avatar === 'string' && member.avatar.trim() !== '';
+  const talent = member.kind === 'talent';
 
   return (
-    <div className="relative aspect-[4/4.3] w-full overflow-hidden bg-neutral-950">
-      {showPhoto ? (
-        <img
-          src={member.avatar}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          onError={() => setFailed(true)}
-          className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105 filter grayscale contrast-110 group-hover:grayscale-0"
-        />
-      ) : (
-        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-neutral-800 to-neutral-950">
-          <span className="text-6xl font-black tracking-tight text-neutral-200">
-            {getMemberInitials(name)}
-          </span>
-        </div>
-      )}
-
-      {/* Scrim Overlay */}
-      <div className="absolute inset-0 bg-gradient-to-t from-neutral-900 via-neutral-900/20 to-transparent pointer-events-none" />
-
-      {/* Social icons on photo bottom end */}
-      <div className="absolute bottom-4 end-4 flex items-center gap-2">
-        {member.socials?.linkedin && (
-          <a
-            href={member.socials.linkedin}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`${copy.team.linkedinAria} — ${name}`}
-            className="w-8 h-8 rounded-full bg-black/60 hover:bg-[#E5192D] text-white backdrop-blur-md flex items-center justify-center transition-colors border border-white/10"
-          >
-            {/* Brand icons inlined because lucide-react v1 no longer exports Linkedin/Instagram */}
-            <svg
-              className="w-3.5 h-3.5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-              <rect width="4" height="12" x="2" y="9" />
-              <circle cx="4" cy="4" r="2" />
-            </svg>
-          </a>
-        )}
-        {member.socials?.instagram && (
-          <a
-            href={member.socials.instagram}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`${copy.team.instagramAria} — ${name}`}
-            className="w-8 h-8 rounded-full bg-black/60 hover:bg-[#E5192D] text-white backdrop-blur-md flex items-center justify-center transition-colors border border-white/10"
-          >
-            <svg
-              className="w-3.5 h-3.5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-              <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-            </svg>
-          </a>
+    <div
+      className={`group flex items-center gap-3 p-2.5 rounded-xl border border-transparent hover:bg-neutral-900 hover:border-neutral-800 transition-colors min-w-0 ${
+        animate ? 'animate-[team-in_.35s_ease_both]' : ''
+      }`}
+    >
+      <div className="w-11 h-11 shrink-0 rounded-full overflow-hidden border border-neutral-800 bg-gradient-to-br from-neutral-800 to-neutral-950 flex items-center justify-center">
+        {showPhoto ? (
+          <img
+            src={member.avatar}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={() => setFailed(true)}
+            className="w-full h-full object-cover object-[50%_25%] grayscale group-hover:grayscale-0 transition-[filter] duration-300"
+          />
+        ) : (
+          <span className="text-[13px] font-extrabold text-neutral-400">{getMemberInitials(name)}</span>
         )}
       </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2 min-w-0">
+          <h3 className="text-sm font-bold text-white truncate capitalize">{name}</h3>
+          <span
+            className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold uppercase leading-none tracking-[0.12em] ${
+              talent
+                ? 'text-[#ff8a95] bg-[#E5192D]/10 border-[#E5192D]/35'
+                : 'text-neutral-300 bg-neutral-800/80 border-neutral-700'
+            }`}
+          >
+            {talent ? copy.team.badgeTalent : copy.team.badgeCrew}
+          </span>
+        </div>
+        <p className="text-[11px] font-semibold text-neutral-400 mt-0.5 truncate capitalize">{member.mainRole || member.role}</p>
+      </div>
+      <SocialLinks member={member} name={name} />
     </div>
   );
 };
 
 export const TeamSection = ({ onJoinTeam, members = [], loading = false }) => {
   const copy = useHomeCopy();
-  const showSkeletons = loading && members.length === 0;
-  const showCarousel = showSkeletons || members.length > 0;
-  const {
-    containerRef: sliderRef,
-    canScrollStart,
-    canScrollEnd,
-    activeIndex,
-    scrollByStep,
-    scrollToIndex,
-  } = useHorizontalScroll({ itemCount: members.length, gap: 24 });
+  // Each person's "On website" choice in the dashboard: crew and talent are listed, former
+  // members are named as alumni, hidden people are left out.
+  const people = useMemo(() => mixTeam(members), [members]);
+  const alumni = useMemo(() => members.filter((m) => m.kind === 'former'), [members]);
+  const showSkeletons = loading && people.length === 0;
+  const visibleCount = useVisibleCount();
+  const [expanded, setExpanded] = useState(false);
+  const [canScrollMore, setCanScrollMore] = useState(false);
+  const listRef = useRef(null);
+  const boxRef = useRef(null);
+  const hasMore = people.length > visibleCount;
+  const shown = expanded ? people : people.slice(0, visibleCount);
+
+  // Expanded, the list keeps a fixed height and scrolls inside; a fade hints at more below.
+  const updateFade = useCallback(() => {
+    const el = listRef.current;
+    setCanScrollMore(Boolean(el && expanded && el.scrollHeight - el.scrollTop - el.clientHeight > 4));
+  }, [expanded]);
+  // Measure after the list has laid out at its new height.
+  useEffect(() => {
+    const frame = requestAnimationFrame(updateFade);
+    return () => cancelAnimationFrame(frame);
+  }, [updateFade, people.length]);
+
+  const toggleExpanded = () => {
+    if (expanded) {
+      setExpanded(false);
+      if (listRef.current) listRef.current.scrollTop = 0;
+      boxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else {
+      setExpanded(true);
+    }
+  };
 
   const focusRing =
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5192D] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0e1115]';
@@ -131,40 +174,7 @@ export const TeamSection = ({ onJoinTeam, members = [], loading = false }) => {
               {copy.team.heading.join(' ')}
             </h2>
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-            {/* Slider Navigation Arrows */}
-            {showCarousel && members.length > 1 && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => scrollByStep('start')}
-                  disabled={!canScrollStart}
-                  aria-label={copy.team.prevMember}
-                  className={`w-12 h-12 rounded-full border flex items-center justify-center transition-all cursor-pointer ${focusRing} ${
-                    canScrollStart
-                      ? 'border-neutral-700 bg-neutral-900 text-white hover:border-[#E5192D] hover:bg-[#E5192D] active:scale-95'
-                      : 'border-neutral-800 bg-neutral-950 text-neutral-600 cursor-not-allowed opacity-50'
-                  }`}
-                >
-                  <ChevronLeft className="w-5 h-5 rtl:rotate-180" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => scrollByStep('end')}
-                  disabled={!canScrollEnd}
-                  aria-label={copy.team.nextMember}
-                  className={`w-12 h-12 rounded-full border flex items-center justify-center transition-all cursor-pointer ${focusRing} ${
-                    canScrollEnd
-                      ? 'border-neutral-700 bg-neutral-900 text-white hover:border-[#E5192D] hover:bg-[#E5192D] active:scale-95'
-                      : 'border-neutral-800 bg-neutral-950 text-neutral-600 cursor-not-allowed opacity-50'
-                  }`}
-                >
-                  <ChevronRight className="w-5 h-5 rtl:rotate-180" />
-                </button>
-              </div>
-            )}
-
+          <div className="flex items-center gap-4">
             <button
               type="button"
               onClick={onJoinTeam}
@@ -181,103 +191,59 @@ export const TeamSection = ({ onJoinTeam, members = [], loading = false }) => {
           </p>
         </div>
 
-        {showCarousel && (
-          <div className="relative">
-            <div
-              ref={sliderRef}
-              tabIndex={0}
-              role="region"
-              aria-roledescription="carousel"
-              aria-label={copy.team.heading.join(' ')}
-              aria-busy={loading}
-              className="flex gap-6 overflow-x-auto pb-8 pt-2 scroll-smooth no-scrollbar snap-x snap-mandatory cursor-grab active:cursor-grabbing"
-              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-            >
-              {showSkeletons ? (
-                <div
-                  role="status"
-                  aria-label={copy.team.eyebrow}
-                  className="flex gap-6 shrink-0"
-                >
-                  {SKELETON_IDS.map((id) => (
-                    <div
-                      key={id}
-                      className="w-[300px] sm:w-[340px] md:w-[380px] flex-shrink-0 snap-start bg-neutral-900/60 rounded-2xl overflow-hidden border border-neutral-800 flex flex-col"
-                    >
-                      <div
-                        aria-hidden="true"
-                        className="aspect-[4/4.3] w-full bg-neutral-950/60 animate-pulse"
-                      />
-                      <div className="p-6 flex flex-col gap-3 border-t border-neutral-800/80">
-                        <div
-                          aria-hidden="true"
-                          className="h-5 w-2/3 rounded bg-neutral-800 animate-pulse"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="h-3 w-1/2 rounded bg-neutral-800 animate-pulse"
-                        />
-                      </div>
-                    </div>
-                  ))}
+        <div ref={boxRef} className="relative">
+          {showSkeletons ? (
+            <div role="status" aria-label={copy.team.eyebrow} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-2">
+              {SKELETON_IDS.map((id) => (
+                <div key={id} className="flex items-center gap-3 p-2.5">
+                  <div aria-hidden="true" className="w-11 h-11 rounded-full bg-neutral-800 animate-pulse" />
+                  <div className="flex-1 space-y-2">
+                    <div aria-hidden="true" className="h-3.5 w-2/3 rounded bg-neutral-800 animate-pulse" />
+                    <div aria-hidden="true" className="h-2.5 w-1/2 rounded bg-neutral-800 animate-pulse" />
+                  </div>
                 </div>
-              ) : (
-                members.map((member) => {
-                  const role = Array.isArray(member.role)
-                    ? member.role.join(', ')
-                    : typeof member.role === 'string'
-                      ? member.role
-                      : '';
-                  return (
-                    <div
-                      key={member.id || member.name}
-                      className="w-[300px] sm:w-[340px] md:w-[380px] flex-shrink-0 snap-start group bg-neutral-900/90 rounded-2xl overflow-hidden border border-neutral-800 hover:border-neutral-600 transition-all duration-300 flex flex-col justify-between shadow-xl hover:shadow-2xl hover:-translate-y-1.5"
-                    >
-                      <MemberMedia member={member} />
-
-                      {/* Text Info */}
-                      <div className="p-6 flex flex-col flex-1 justify-between bg-neutral-900 border-t border-neutral-800/80">
-                        <div>
-                          <h3 className="text-xl font-bold text-white tracking-tight group-hover:text-[#E5192D] transition-colors">
-                            {typeof member.name === 'string' ? member.name : ''}
-                          </h3>
-                          <p className="text-xs font-semibold text-neutral-400 mt-0.5 tracking-wide">
-                            {role}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
+              ))}
             </div>
+          ) : (
+            <div
+              ref={listRef}
+              onScroll={updateFade}
+              aria-label={copy.team.heading.join(' ')}
+              className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-2 ${
+                expanded ? 'max-h-[520px] sm:max-h-[440px] overflow-y-auto pe-2 team-scroll' : ''
+              }`}
+            >
+              {shown.map((member, i) => (
+                <MemberRow key={member.id || member.name} member={member} animate={expanded && i >= visibleCount} />
+              ))}
+            </div>
+          )}
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-b from-transparent to-[#0e1115] transition-opacity ${
+              canScrollMore ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        </div>
 
-            {/* Carousel Pagination */}
-            {!showSkeletons && (
-              <div className="mt-4 flex items-center justify-center gap-2">
-                {members.length <= 10 ? (
-                  members.map((_, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => scrollToIndex(idx)}
-                      aria-label={copy.team.goToSlide.replace('{n}', idx + 1)}
-                      aria-current={idx === activeIndex ? 'true' : undefined}
-                      className={`relative after:absolute after:-inset-2 after:content-[''] transition-all duration-300 rounded-full cursor-pointer ${focusRing} ${
-                        idx === activeIndex
-                          ? 'w-8 h-2 bg-[#E5192D]'
-                          : 'w-2 h-2 bg-neutral-500 hover:bg-neutral-400'
-                      }`}
-                    />
-                  ))
-                ) : (
-                  <span className="text-sm text-neutral-400 tabular-nums">
-                    {activeIndex + 1} / {members.length}
-                  </span>
-                )}
-              </div>
-            )}
+        {!showSkeletons && hasMore && (
+          <div className="mt-7 flex justify-center">
+            <button
+              type="button"
+              onClick={toggleExpanded}
+              aria-expanded={expanded}
+              className={`px-6 py-2.5 rounded-full border border-neutral-700 hover:border-[#E5192D] text-neutral-200 hover:text-white font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer ${focusRing}`}
+            >
+              {expanded ? copy.team.showLess : copy.team.showAll.replace('{n}', people.length)}
+            </button>
           </div>
+        )}
+
+        {!showSkeletons && alumni.length > 0 && (
+          <p className="mt-8 text-center text-xs text-neutral-500 leading-relaxed">
+            <span className="font-bold uppercase tracking-[0.2em] text-neutral-400 me-2">{copy.team.alumni}</span>
+            {alumni.map((m) => m.name).join(' · ')}
+          </p>
         )}
 
         {/* Bottom Banner inside Team Section */}

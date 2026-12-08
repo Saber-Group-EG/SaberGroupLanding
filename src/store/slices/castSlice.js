@@ -2,7 +2,8 @@ import { createSlice, createAsyncThunk, createSelector } from '@reduxjs/toolkit'
 import axios from 'axios';
 
 const CAST_API_URL = 'https://marketing-planner-tau.vercel.app/api/v1/cast/public';
-const CACHE_KEY = 'saber_cast_cache_v1';
+// v2: members carry kind and mainRole; v1 entries lack them.
+const CACHE_KEY = 'saber_cast_cache_v2';
 
 const loadFromCache = () => {
   try {
@@ -36,14 +37,23 @@ const normalizeSocials = (socialLinks) => {
   return socials;
 };
 
-const transformCastMember = (raw) => ({
-  id: raw._id,
-  name: raw.name || '',
-  role: (Array.isArray(raw.title) ? raw.title : [raw.title]).filter(Boolean).join(', '),
-  avatar: raw.photo || '',
-  socials: normalizeSocials(raw.socialLinks),
-  order: typeof raw.order === 'number' ? raw.order : null,
-});
+const TALENT_TITLE = /^(model|influencer)$/i;
+
+const transformCastMember = (raw) => {
+  const titles = (Array.isArray(raw.title) ? raw.title : [raw.title]).filter(Boolean);
+  return {
+    id: raw._id,
+    name: raw.name || '',
+    role: titles.join(', '),
+    // The first title is the one starred in the dashboard as the main one.
+    mainRole: titles[0] || '',
+    // Set in the dashboard; older records fall back to the title.
+    kind: raw.kind || (titles.some((t) => TALENT_TITLE.test(String(t).trim())) ? 'talent' : 'crew'),
+    avatar: raw.photo || '',
+    socials: normalizeSocials(raw.socialLinks),
+    order: typeof raw.order === 'number' ? raw.order : null,
+  };
+};
 
 // One background refresh per full page load, same pattern as getProjects and getClients.
 // Cached members still render first, but dashboard edits (photos, titles) show on the next
