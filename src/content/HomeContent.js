@@ -260,7 +260,7 @@ const homeContent = {
     },
 
     clients: {
-      label: 'OUR CLIENTS',
+      label: 'TRUSTED BY',
       prevAria: 'Previous clients',
       nextAria: 'Next clients',
     },
@@ -802,7 +802,7 @@ const homeContent = {
     },
 
     clients: {
-      label: 'عملاؤنا',
+      label: 'وثقوا بنا',
       prevAria: 'العملاء السابقون',
       nextAria: 'العملاء التاليون',
     },

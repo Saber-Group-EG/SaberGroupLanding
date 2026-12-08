@@ -2,7 +2,7 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
 
 const CLIENTS_API_URL = 'https://marketing-planner-tau.vercel.app/api/v1/project-companies';
-const CACHE_KEY = 'saber_clients_cache_v1';
+const CACHE_KEY = 'saber_clients_cache_v2';
 
 const loadFromCache = () => {
   try {
@@ -27,6 +27,8 @@ const transformClient = (raw) => ({
   nameAr: raw.name?.ar || '',
   field: raw.field || '',
   logo: raw.logo || '',
+  // 'person' (doctor, presenter...) shows a photo with name and field instead of a logo
+  kind: raw.kind === 'person' ? 'person' : 'brand',
   order: Number.isFinite(Number(raw.order)) ? Number(raw.order) : 999,
 });
 
