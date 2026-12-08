@@ -93,7 +93,7 @@ const MemberRow = ({ member, animate, hidden, onOpenPhoto }) => {
   const showPhoto = !failed && hasPhoto(member);
   const former = member.kind === 'former';
   const avatarClass =
-    'w-16 h-16 max-sm:w-[72px] max-sm:h-[72px] shrink-0 rounded-full overflow-hidden border border-neutral-800 bg-gradient-to-br from-neutral-800 to-neutral-950 flex items-center justify-center';
+    'w-20 h-20 max-sm:w-[88px] max-sm:h-[88px] shrink-0 rounded-full overflow-hidden border border-neutral-800 bg-gradient-to-br from-neutral-800 to-neutral-950 flex items-center justify-center';
 
   return (
     <div
@@ -108,7 +108,7 @@ const MemberRow = ({ member, animate, hidden, onOpenPhoto }) => {
           data-team-av={memberKey(member)}
           onClick={(e) => onOpenPhoto(member, e.currentTarget)}
           aria-label={name}
-          className={`${avatarClass} cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5192D] ${hidden ? 'invisible' : ''}`}
+          className={`${avatarClass} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5192D] ${hidden ? 'invisible' : ''}`}
         >
           <img
             src={member.avatar}
@@ -116,12 +116,12 @@ const MemberRow = ({ member, animate, hidden, onOpenPhoto }) => {
             loading="lazy"
             decoding="async"
             onError={() => setFailed(true)}
-            className="w-full h-full object-cover object-[50%_25%] grayscale group-hover:scale-[1.06] transition-transform duration-300"
+            className="w-full h-full object-cover object-[50%_25%] grayscale group-hover:grayscale-0 transition-[filter] duration-300"
           />
         </button>
       ) : (
         <div className={avatarClass}>
-          <span className="text-lg max-sm:text-xl font-extrabold text-neutral-400">{getMemberInitials(name)}</span>
+          <span className="text-xl max-sm:text-2xl font-extrabold text-neutral-400">{getMemberInitials(name)}</span>
         </div>
       )}
       <div className="min-w-0 flex-1 max-sm:w-full">
@@ -156,7 +156,7 @@ const PhotoViewer = ({ viewer, onClose }) => {
       aria-modal="true"
       aria-label={member.name}
       onClick={onClose}
-      className={`fixed inset-0 z-[100] ${open ? 'cursor-zoom-out' : 'pointer-events-none'}`}
+      className={`fixed inset-0 z-[100] ${open ? 'cursor-pointer' : 'pointer-events-none'}`}
     >
       <div className={`absolute inset-0 bg-[rgba(5,6,8,.95)] transition-opacity duration-[400ms] ${open ? 'opacity-100' : 'opacity-0'}`} />
       <div
@@ -314,7 +314,7 @@ export const TeamSection = ({ onJoinTeam, members = [], loading = false }) => {
             <div role="status" aria-label={copy.team.eyebrow} className={gridClass}>
               {SKELETON_IDS.map((id) => (
                 <div key={id} className="flex items-center gap-3 px-3 py-2.5 max-sm:flex-col">
-                  <div aria-hidden="true" className="w-16 h-16 rounded-full bg-neutral-800 animate-pulse" />
+                  <div aria-hidden="true" className="w-20 h-20 rounded-full bg-neutral-800 animate-pulse" />
                   <div className="flex-1 w-full space-y-2">
                     <div aria-hidden="true" className="h-3.5 w-2/3 rounded bg-neutral-800 animate-pulse max-sm:mx-auto" />
                     <div aria-hidden="true" className="h-2.5 w-1/2 rounded bg-neutral-800 animate-pulse max-sm:mx-auto" />
