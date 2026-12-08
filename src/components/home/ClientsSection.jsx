@@ -57,12 +57,11 @@ const ClientWordmark = ({ logo, name, field }) => {
 export const ClientsSection = ({ clients = [], loading = false }) => {
   const copy = useHomeCopy();
   const { isArabic } = useTranslation();
-  const { containerRef, canScrollStart, canScrollEnd, scrollByStep, setAutoScrollPaused } =
+  // No auto-scroll: visitors swipe or use the arrows themselves.
+  const { containerRef, canScrollStart, canScrollEnd, scrollByStep } =
     useHorizontalScroll({
       itemCount: clients.length,
       gap: 40,
-      autoScroll: true,
-      autoScrollSpeed: 35,
     });
 
   const showSkeletons = loading && clients.length === 0;
@@ -85,14 +84,7 @@ export const ClientsSection = ({ clients = [], loading = false }) => {
         </div>
 
         {/* Logos Carousel with Navigation Arrows */}
-        <div
-          className="relative flex items-center"
-          onPointerEnter={() => setAutoScrollPaused(true)}
-          onPointerLeave={() => setAutoScrollPaused(false)}
-          onFocus={() => setAutoScrollPaused(true)}
-          onBlur={() => setAutoScrollPaused(false)}
-          onTouchStart={() => setAutoScrollPaused(true)}
-        >
+        <div className="relative flex items-center">
 
           {/* Start Arrow Button */}
           {showArrows && (
@@ -132,16 +124,14 @@ export const ClientsSection = ({ clients = [], loading = false }) => {
                 ))}
               </div>
             ) : (
-              [...clients, ...clients].map((client, index) => {
-                const isDuplicate = index >= clients.length;
+              clients.map((client) => {
                 const name = isArabic
                   ? client.nameAr || client.nameEn
                   : client.nameEn || client.nameAr;
                 return (
                   <div
-                    key={`${client.id}-${index}`}
+                    key={client.id}
                     title={name}
-                    aria-hidden={isDuplicate || undefined}
                     className="group flex-shrink-0"
                   >
                     <ClientWordmark logo={client.logo} name={name} field={client.field} />

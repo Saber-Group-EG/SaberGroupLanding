@@ -138,7 +138,7 @@ const Home = () => {
         }
       />
 
-      <LatestProjectsSection onSelectProject={handleSelectProject} />
+      <LatestProjectsSection />
 
       <SelectedProjects
         onSelectProject={handleSelectProject}

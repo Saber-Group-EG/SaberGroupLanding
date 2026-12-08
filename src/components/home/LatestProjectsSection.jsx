@@ -2,28 +2,47 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { Play, Pause, ArrowRight, Sparkles, Clock, MapPin, X } from 'lucide-react';
+import { Play, Pause, ArrowRight, Clock, MapPin, X } from 'lucide-react';
 import { useHomeCopy } from '../../i18n/hooks/useHomeCopy';
 import { useTranslation } from '../../i18n/hooks/useTranslation';
 import { selectPublishedProjects } from '../../store/slices/projectsSlice';
 
 
-// The spotlight film stays hand-written; the cards below it are real projects, looked up by slug.
-const SPOTLIGHT = {
-  id: 'latest-swissotel-legacy',
-  title: 'Swissôtel Sanctuary & Heritage',
-  industryKey: 'hospitality',
-  clientName: 'Swissôtel Hotels & Resorts',
-  year: '2024',
+// One project per tab. The selected tab's project fills the big card; the other three sit below.
+// The hotel film isn't a dashboard project, so its text is written here as the user gave it.
+const HOTEL = {
+  id: 'featured-swiss-inn-dahab',
+  tab: 'hotels',
+  title: 'SWISS-INN DAHAB x CUBIC',
+  year: 'September 2026',
   videoDuration: '02:56',
   video: 'https://upload.ats.sabergroup-eg.com/Markting/landing/video/resized.mp4',
   coverImage: '/hero/2.jpg',
+  copy: {
+    industry: ['Hotels', 'فنادق'],
+    location: ['Dahab', 'دهب'],
+    description:
+      "5 days of media production to create a high-end video for the hotel's new rooms, presenting the experience and the vibe, not just the view or the furniture.",
+    role: 'From preparing the shot list and casting to post-production coloring, editing and delivery.',
+    metrics: [
+      { value: '3 Min', label: 'Video' },
+      { value: '+99', label: 'Photo' },
+      { value: 'CREATED BY', label: 'SABERGROUPSTUDIOS ©' },
+    ],
+  },
 };
 
-const FEATURED_SLUGS = [
-  'iconic-jewelry-photography',
-  'unposed-dermatologist-photoshoot',
-  'signature-pastry-dessert-collection-photoshoot',
+const FEATURED = [
+  { tab: 'medical', slug: 'unposed-dermatologist-photoshoot' },
+  { tab: 'jewelry', slug: 'iconic-jewelry-photography' },
+  { tab: 'food', slug: 'signature-pastry-dessert-collection-photoshoot' },
+];
+
+const TABS = [
+  { id: 'hotels', label: ['Hotels', 'فنادق'] },
+  { id: 'medical', label: ['Medical', 'طبي'] },
+  { id: 'jewelry', label: ['Jewelry', 'مجوهرات'] },
+  { id: 'food', label: ['Food', 'طعام'] },
 ];
 
 const INSIGHT_LABELS = {
@@ -166,6 +185,11 @@ const SpotlightMedia = ({ heroProject, heroCopy, copy }) => {
         alt={heroProject.title}
         loading="lazy"
         decoding="async"
+        onLoad={(e) => {
+          // Portrait covers crop from near the top so faces stay in the wide frame.
+          const img = e.currentTarget;
+          if (img.naturalHeight > img.naturalWidth * 1.1) img.style.objectPosition = '50% 20%';
+        }}
         className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 filter brightness-90 group-hover:brightness-100"
       />
       {heroProject.video && (
@@ -192,9 +216,11 @@ const SpotlightMedia = ({ heroProject, heroCopy, copy }) => {
 
       {/* Badges */}
       <div className="absolute top-5 start-5 flex items-center gap-2">
-        <span className="px-3.5 py-1 rounded-full bg-[#E5192D] text-white text-[10px] font-extrabold uppercase tracking-widest shadow-lg">
-          {heroCopy.featuredBadge || copy.latestProjects.featuredFallback}
-        </span>
+        {heroCopy.featuredBadge && (
+          <span className="px-3.5 py-1 rounded-full bg-[#E5192D] text-white text-[10px] font-extrabold uppercase tracking-widest shadow-lg">
+            {heroCopy.featuredBadge}
+          </span>
+        )}
         {heroProject.videoDuration && (
           <span className="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-neutral-300 text-[10px] font-bold uppercase tracking-wider border border-white/10 flex items-center gap-1">
             <Clock className="w-3 h-3 text-[#E5192D]" />
@@ -268,49 +294,32 @@ const SpotlightMedia = ({ heroProject, heroCopy, copy }) => {
   );
 };
 
-export const LatestProjectsSection = ({
-  onSelectProject,
-}) => {
+export const LatestProjectsSection = () => {
   const copy = useHomeCopy();
   const { isArabic } = useTranslation();
   const navigate = useNavigate();
   const published = useSelector(selectPublishedProjects);
-  const [activeTab, setActiveTab] = useState('all');
+  const [activeTab, setActiveTab] = useState('hotels');
 
   const works = useMemo(() => {
-    const featured = FEATURED_SLUGS
-      .map((slug) => published.find((p) => p.slug === slug))
-      .filter(Boolean)
-      .map((p) => toCard(p, isArabic));
-    return [SPOTLIGHT, ...featured];
+    const featured = FEATURED
+      .map(({ tab, slug }) => {
+        const p = published.find((item) => item.slug === slug);
+        return p && { ...toCard(p, isArabic), tab };
+      })
+      .filter(Boolean);
+    const pick = ([en, ar]) => (isArabic ? ar : en);
+    const hotel = { ...HOTEL, copy: { ...HOTEL.copy, industry: pick(HOTEL.copy.industry), location: pick(HOTEL.copy.location) } };
+    return [hotel, ...featured];
   }, [published, isArabic]);
 
-  // Tabs follow the categories actually shown: "All", the spotlight's, then each project's.
-  const tabs = useMemo(() => {
-    const base = copy.latestProjects.filterTabs;
-    const list = [base.find((tab) => tab.id === 'all')];
-    works.forEach((w) => {
-      if (list.some((tab) => tab.id === w.industryKey)) return;
-      const label = w.industryLabel || base.find((tab) => tab.id === w.industryKey)?.label;
-      if (label) list.push({ id: w.industryKey, label });
-    });
-    return list;
-  }, [works, copy]);
+  const tabs = TABS.filter((tab) => works.some((w) => w.tab === tab.id));
 
-  const filteredList =
-    activeTab === 'all'
-      ? works
-      : works.filter((item) => item.industryKey === activeTab);
+  // Cards with a project page open it; the hotel film has none, so its card brings it up top.
+  const open = (proj) => (proj.slug ? navigate(`/portfolio/${proj.slug}`) : setActiveTab(proj.tab));
 
-  const open = (proj) => (proj.slug ? navigate(`/portfolio/${proj.slug}`) : onSelectProject(proj));
-
-  // Prefer the project that has an actual film for the spotlight card, so
-  // the video is always featured when the section renders.
-  const heroProject =
-    filteredList.find((item) => item.video) ||
-    filteredList[0] ||
-    works[0];
-  const gridProjects = filteredList.filter((item) => item !== heroProject);
+  const heroProject = works.find((w) => w.tab === activeTab) || works[0];
+  const gridProjects = works.filter((w) => w !== heroProject);
   const heroCopy = heroProject.copy || copy.shared.projects[heroProject.id];
 
   return (
@@ -325,10 +334,6 @@ export const LatestProjectsSection = ({
         {/* Section Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-12">
           <div>
-            <div className="flex items-center gap-2 text-neutral-400 font-bold text-xs tracking-[0.25em] uppercase mb-2">
-              <Sparkles className="w-3.5 h-3.5 text-[#E5192D]" />
-              <span>{copy.latestProjects.eyebrow}</span>
-            </div>
             <h2 className="text-white font-black text-4xl sm:text-5xl lg:text-6xl tracking-tight uppercase leading-[1.05]">
               {copy.latestProjects.heading.map((line) => (
                 <span key={line} className="block">
@@ -336,25 +341,22 @@ export const LatestProjectsSection = ({
                 </span>
               ))}
             </h2>
-            <div className="w-8 h-1 bg-[#E5192D] my-4 rounded-full" />
-            <p className="text-neutral-400 text-sm max-w-lg leading-relaxed">
-              {copy.latestProjects.intro}
-            </p>
+            <div className="w-8 h-1 bg-[#E5192D] mt-4 rounded-full" />
           </div>
 
           {/* Filter Pills */}
-          <div className="flex flex-wrap items-center gap-2 bg-neutral-900/80 p-1.5 rounded-2xl border border-neutral-800">
+          <div className="flex flex-nowrap items-center gap-2 max-w-full overflow-x-auto no-scrollbar bg-neutral-900/80 p-1.5 rounded-2xl border border-neutral-800 self-start lg:self-auto">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
                   activeTab === tab.id
                     ? 'bg-[#E5192D] text-white shadow-md shadow-red-600/30'
                     : 'text-neutral-400 hover:text-white hover:bg-neutral-800'
                 }`}
               >
-                {tab.label}
+                {isArabic ? tab.label[1] : tab.label[0]}
               </button>
             ))}
           </div>
@@ -392,11 +394,11 @@ export const LatestProjectsSection = ({
                     </span>
                   </div>
 
-                  <h3 className="text-2xl sm:text-3xl xl:text-4xl font-black text-white tracking-tight leading-tight group-hover:text-[#E5192D] transition-colors mb-3">
+                  <h3 dir="auto" className="rtl:text-right text-2xl sm:text-3xl xl:text-4xl font-black text-white tracking-tight leading-tight group-hover:text-[#E5192D] transition-colors mb-3">
                     {heroProject.title}
                   </h3>
 
-                  <p className="text-neutral-400 text-xs sm:text-sm lg:text-xs xl:text-sm leading-relaxed mb-6 lg:mb-4 xl:mb-6">
+                  <p dir="auto" className="rtl:text-right text-neutral-400 text-xs sm:text-sm lg:text-xs xl:text-sm leading-relaxed mb-6 lg:mb-4 xl:mb-6">
                     {heroCopy.description}
                   </p>
 
@@ -404,10 +406,10 @@ export const LatestProjectsSection = ({
                   <div className="grid grid-cols-3 gap-3 lg:gap-2 xl:gap-3 p-4 lg:p-3 xl:p-4 rounded-2xl bg-black/40 border border-neutral-800 mb-6 lg:mb-4 xl:mb-6">
                     {heroCopy.metrics.map((m, i) => (
                       <div key={i} className="text-center">
-                        <div className="text-base sm:text-lg lg:text-base xl:text-lg font-black text-white tracking-tight">
+                        <div dir="auto" className="text-base sm:text-lg lg:text-base xl:text-lg font-black text-white tracking-tight">
                           {m.value}
                         </div>
-                        <div className="text-[10px] uppercase font-bold text-neutral-400 tracking-wider mt-0.5">
+                        <div dir="auto" className="text-[10px] uppercase font-bold text-neutral-400 tracking-wider mt-0.5">
                           {m.label}
                         </div>
                       </div>
@@ -418,17 +420,22 @@ export const LatestProjectsSection = ({
                     <span className="text-neutral-500 uppercase tracking-wider text-[10px] block mb-1">
                       {copy.latestProjects.productionScope}
                     </span>
-                    <span>{heroCopy.role}</span>
+                    <span dir="auto" className="block rtl:text-right">{heroCopy.role}</span>
                   </div>
                 </div>
 
                 <div className="pt-6 lg:pt-4 xl:pt-6 border-t border-neutral-800/80 flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-widest text-[#E5192D] group-hover:underline flex items-center gap-1.5">
-                    <span>{copy.latestProjects.viewCaseStudy}</span>
-                    <ArrowRight className="w-4 h-4 ltr:group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform" />
-                  </span>
+                  {/* Only projects with a page get the link; the hotel film plays in place. */}
+                  {heroProject.slug ? (
+                    <span className="text-xs font-bold uppercase tracking-widest text-[#E5192D] group-hover:underline flex items-center gap-1.5">
+                      <span>{copy.latestProjects.viewCaseStudy}</span>
+                      <ArrowRight className="w-4 h-4 ltr:group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform" />
+                    </span>
+                  ) : (
+                    <span />
+                  )}
 
-                  <span className="text-xs font-bold text-neutral-500">
+                  <span dir="auto" className="text-xs font-bold text-neutral-500">
                     {heroProject.year}
                   </span>
                 </div>
@@ -483,10 +490,10 @@ export const LatestProjectsSection = ({
                     <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-1">
                       {projCopy.client || projCopy.industry} • {proj.year}
                     </div>
-                    <h4 className="text-lg font-bold text-white tracking-tight group-hover:text-[#E5192D] transition-colors line-clamp-1">
+                    <h4 dir="auto" className="rtl:text-right text-lg font-bold text-white tracking-tight group-hover:text-[#E5192D] transition-colors line-clamp-1">
                       {proj.title}
                     </h4>
-                    <p className="text-neutral-400 text-xs mt-2 line-clamp-2 leading-relaxed">
+                    <p dir="auto" className="rtl:text-right text-neutral-400 text-xs mt-2 line-clamp-2 leading-relaxed">
                       {projCopy.description}
                     </p>
                   </div>

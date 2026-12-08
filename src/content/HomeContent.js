@@ -59,7 +59,7 @@ const homeContent = {
 
     latestProjects: {
       eyebrow: 'RECENT PRODUCTIONS & RELEASES',
-      heading: ['Our Latest', 'Project'],
+      heading: ['Featured', 'Projects'],
       intro:
         'Explore our freshest commercial films, photography showcases, and multi-platform launches created for game-changing brands.',
       filterTabs: [
@@ -594,7 +594,7 @@ const homeContent = {
 
     latestProjects: {
       eyebrow: 'أحدث الإنتاجات والإصدارات',
-      heading: ['أحدث', 'مشاريعنا'],
+      heading: ['مشاريع', 'مميزة'],
       intro:
         'استكشف أحدث أفلامنا التجارية وعروض التصوير والإطلاقات متعددة المنصات التي أنشأناها للعلامات الطموحة.',
       filterTabs: [
