@@ -113,8 +113,8 @@ export const SelectedProjects = ({
                 onClick={() => navigate(`/portfolio/${project.slug}`)}
                 className="group bg-white rounded-xl overflow-hidden border border-neutral-200/80 shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col"
               >
-                {/* Project Image Area (4:3 aspect ratio) */}
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-900">
+                {/* Project Image Area (4:5, the shape of the covers, so nothing is cropped) */}
+                <div className="relative aspect-[4/5] w-full overflow-hidden bg-neutral-900">
                   {/* Portrait covers crop from near the top; square or wide ones stay centred. */}
                   <img
                     src={project.coverImage}
