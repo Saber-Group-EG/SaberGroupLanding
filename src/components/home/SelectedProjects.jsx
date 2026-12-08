@@ -1,40 +1,55 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { ArrowRight, ChevronRight } from 'lucide-react';
-import { SELECTED_PROJECTS } from '../../content/home/saberData';
 import { useHomeCopy } from '../../i18n/hooks/useHomeCopy';
-import {
-  ValoraArchitectureVisual,
-  CosmeticsVisual,
-  SeashellBeachVisual,
-  SwissotelVisual,
-} from './VisualAssets';
+import { useTranslation } from '../../i18n/hooks/useTranslation';
+import { selectPublishedProjects } from '../../store/slices/projectsSlice';
 
+// Shown in this order; everything on the cards comes from the projects themselves.
+const LATEST_SLUGS = [
+  'dessert-portraits',
+  'contrast-summer-dress-photoshoot',
+  'chocolate-nuts-photography',
+  'spotlight-fashion-photography',
+];
 
 export const SelectedProjects = ({
-  onSelectProject,
   onViewAllProjects,
 }) => {
   const copy = useHomeCopy();
+  const { isArabic } = useTranslation();
+  const navigate = useNavigate();
+  const published = useSelector(selectPublishedProjects);
   const [selectedFilter, setSelectedFilter] = useState('all');
 
-  const filteredProjects = selectedFilter === 'all'
-    ? SELECTED_PROJECTS
-    : SELECTED_PROJECTS.filter((p) => p.industryKey === selectedFilter);
+  const projects = useMemo(() => {
+    const t = (en, ar) => (isArabic ? ar || en : en || ar);
+    return LATEST_SLUGS
+      .map((slug) => published.find((p) => p.slug === slug))
+      .filter(Boolean)
+      .map((p) => ({
+        id: p.id,
+        slug: p.slug,
+        title: t(p.titleEn, p.titleAr),
+        category: t(p.categoryNameEn, p.categoryNameAr),
+        categoryKey: p.categoryId || p.categoryNameEn,
+        coverImage: p.coverImage,
+      }));
+  }, [published, isArabic]);
 
-  const renderVisual = (type) => {
-    switch (type) {
-      case 'valora':
-        return <ValoraArchitectureVisual />;
-      case 'cosmetics':
-        return <CosmeticsVisual />;
-      case 'seashell':
-        return <SeashellBeachVisual />;
-      case 'swissotel':
-        return <SwissotelVisual />;
-      default:
-        return <div className="w-full h-full bg-neutral-800" />;
-    }
-  };
+  // "All" plus each category the cards actually have.
+  const categories = useMemo(() => {
+    const list = [copy.selectedProjects.categories.find((c) => c.id === 'all')];
+    projects.forEach((p) => {
+      if (p.category && !list.some((c) => c.id === p.categoryKey)) list.push({ id: p.categoryKey, label: p.category });
+    });
+    return list;
+  }, [projects, copy]);
+
+  const filteredProjects = selectedFilter === 'all'
+    ? projects
+    : projects.filter((p) => p.categoryKey === selectedFilter);
 
   return (
     <section id="portfolio" className="py-24 bg-[#f8f9fa] border-b border-neutral-200/80 scroll-mt-16">
@@ -63,7 +78,7 @@ export const SelectedProjects = ({
           <div className="flex flex-col sm:flex-row sm:items-center flex-wrap gap-4">
             {/* Category Filter Tabs */}
             <div className="flex flex-wrap items-center gap-1.5 p-1 bg-white border border-neutral-200 rounded-full shadow-xs">
-              {copy.selectedProjects.categories.map((cat) => (
+              {categories.map((cat) => (
                 <button
                   key={cat.id}
                   onClick={() => setSelectedFilter(cat.id)}
@@ -92,30 +107,38 @@ export const SelectedProjects = ({
         {/* 4-Column Projects Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {filteredProjects.map((project) => {
-            const projectCopy = copy.shared.projects[project.id];
             return (
               <div
                 key={project.id}
-                onClick={() => onSelectProject(project)}
-                className="group bg-white rounded-xl overflow-hidden border border-neutral-200/80 shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col justify-between"
+                onClick={() => navigate(`/portfolio/${project.slug}`)}
+                className="group bg-white rounded-xl overflow-hidden border border-neutral-200/80 shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer flex flex-col"
               >
                 {/* Project Image Area (4:3 aspect ratio) */}
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-900">
-                  <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
-                    {renderVisual(project.visualType)}
-                  </div>
+                  {/* Portrait covers crop from near the top; square or wide ones stay centred. */}
+                  <img
+                    src={project.coverImage}
+                    alt={project.title}
+                    loading="lazy"
+                    decoding="async"
+                    onLoad={(e) => {
+                      const img = e.currentTarget;
+                      if (img.naturalHeight > img.naturalWidth * 1.1) img.style.objectPosition = '50% 20%';
+                    }}
+                    className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                  />
                   {/* Subtle scrim hover */}
                   <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors pointer-events-none" />
                 </div>
 
                 {/* Bottom Card Info & Action Arrow */}
-                <div className="p-5 flex items-center justify-between border-t border-neutral-100 bg-white">
+                <div className="relative z-[1] -mt-0.5 flex-1 p-5 flex items-center justify-between border-t border-neutral-100 bg-white">
                   <div>
                     <h3 className="text-[#111315] font-bold text-base tracking-tight group-hover:text-[#E5192D] transition-colors">
                       {project.title}
                     </h3>
                     <p className="text-neutral-400 text-xs font-medium mt-0.5">
-                      {projectCopy.category}
+                      {project.category}
                     </p>
                   </div>
 

@@ -79,7 +79,7 @@ const homeContent = {
 
     selectedProjects: {
       eyebrow: 'FEATURED WORK',
-      heading: ['Selected', 'Projects'],
+      heading: ['Latest', 'Projects'],
       intro: 'A selection of our latest work across different industries.',
       categories: [
         { id: 'all', label: 'All' },
@@ -614,7 +614,7 @@ const homeContent = {
 
     selectedProjects: {
       eyebrow: 'أعمال مختارة',
-      heading: ['مشاريع', 'مختارة'],
+      heading: ['أحدث', 'المشاريع'],
       intro: 'مختارات من أحدث أعمالنا في قطاعات مختلفة.',
       categories: [
         { id: 'all', label: 'الكل' },
