@@ -45,6 +45,11 @@ const transformCastMember = (raw) => ({
   order: typeof raw.order === 'number' ? raw.order : null,
 });
 
+// One background refresh per full page load, same pattern as getProjects and getClients.
+// Cached members still render first, but dashboard edits (photos, titles) show on the next
+// visit instead of only after the tab is closed.
+let fetchedThisPageLoad = false;
+
 export const getCast = createAsyncThunk(
   'cast/getCast',
   async (_, { rejectWithValue }) => {
@@ -60,8 +65,7 @@ export const getCast = createAsyncThunk(
   },
   {
     condition: (_, { getState }) => {
-      const { cast } = getState();
-      if (cast.members.length > 0 || cast.loading) return false;
+      if (fetchedThisPageLoad || getState().cast.loading) return false;
       return true;
     },
   }
@@ -81,6 +85,7 @@ const castSlice = createSlice({
         state.error = null;
       })
       .addCase(getCast.fulfilled, (state, action) => {
+        fetchedThisPageLoad = true;
         state.loading = false;
         state.members = action.payload;
         state.error = null;
