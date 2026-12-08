@@ -17,21 +17,12 @@ const useVisibleCount = () => {
   return count;
 };
 
-// Crew and talent in one list, three crew to one talent (talent with photos first), so both
-// badges show before "Show all". People who worked with us before close the list, faded.
-const mixTeam = (members) => {
-  const crew = members.filter((m) => m.kind === 'crew');
-  const talent = members
-    .filter((m) => m.kind === 'talent')
-    .sort((a, b) => Boolean(b.avatar) - Boolean(a.avatar));
-  const list = [];
-  while (crew.length || talent.length) {
-    list.push(...crew.splice(0, 3));
-    if (talent.length) list.push(talent.shift());
-  }
-  list.push(...members.filter((m) => m.kind === 'former'));
-  return list;
-};
+// Crew and talent in the order set by hand in the dashboard (the store already sorts by it);
+// people who worked with us before close the list, faded, in the same order.
+const orderTeam = (members) => [
+  ...members.filter((m) => m.kind === 'crew' || m.kind === 'talent'),
+  ...members.filter((m) => m.kind === 'former'),
+];
 
 const getMemberInitials = (name) =>
   String(name || '')
@@ -215,7 +206,7 @@ export const TeamSection = ({ onJoinTeam, members = [], loading = false }) => {
   const copy = useHomeCopy();
   // Each person's "On website" choice in the dashboard: crew and talent are listed, former
   // members close the list faded, hidden people are left out.
-  const people = useMemo(() => mixTeam(members), [members]);
+  const people = useMemo(() => orderTeam(members), [members]);
   const showSkeletons = loading && people.length === 0;
   const visibleCount = useVisibleCount();
   const [expanded, setExpanded] = useState(false);
