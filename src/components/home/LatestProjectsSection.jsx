@@ -27,7 +27,7 @@ const HOTEL = {
     metrics: [
       { value: '3 Min', label: 'Video' },
       { value: '+99', label: 'Photo' },
-      { value: 'CREATED BY', label: 'SABERGROUPSTUDIOS ©' },
+      { value: 'CREATED BY', label: 'SABERGROUPSTUDIOS' },
     ],
   },
 };
@@ -332,16 +332,13 @@ export const LatestProjectsSection = () => {
 
       <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 relative z-10">
         {/* Section Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-12">
-          <div>
-            <h2 className="text-white font-black text-4xl sm:text-5xl lg:text-6xl tracking-tight uppercase leading-[1.05]">
-              {copy.latestProjects.heading.map((line) => (
-                <span key={line} className="block">
-                  {line}
-                </span>
-              ))}
+        {/* One-line heading, centred on the tabs; the red bar hangs below without shifting that. */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 mb-12">
+          <div className="relative">
+            <h2 className="text-white font-black text-3xl sm:text-5xl lg:text-6xl tracking-tight uppercase leading-[1.05]">
+              {copy.latestProjects.heading.join(' ')}
             </h2>
-            <div className="w-8 h-1 bg-[#E5192D] mt-4 rounded-full" />
+            <div className="absolute top-full start-0 w-8 h-1 bg-[#E5192D] mt-3 rounded-full" />
           </div>
 
           {/* Filter Pills */}
@@ -350,7 +347,7 @@ export const LatestProjectsSection = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap px-3 sm:px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
                   activeTab === tab.id
                     ? 'bg-[#E5192D] text-white shadow-md shadow-red-600/30'
                     : 'text-neutral-400 hover:text-white hover:bg-neutral-800'
