@@ -68,7 +68,7 @@ const initials = (name) =>
 
 // A person (doctor, presenter...): round photo with name and field beside it, like a wordmark.
 // The photo opens full size, the same way as the team section.
-const ClientPerson = ({ client, name, onOpenPhoto, hidden }) => {
+const ClientPerson = ({ client, name, field, onOpenPhoto, hidden }) => {
   const [failed, setFailed] = useState(false);
   const showPhoto = client.logo && !failed;
   const circle = 'w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-full overflow-hidden border border-neutral-200 bg-neutral-200';
@@ -95,9 +95,7 @@ const ClientPerson = ({ client, name, onOpenPhoto, hidden }) => {
       )}
       <div className="flex flex-col items-start text-start">
         <span className="text-sm sm:text-[15px] font-bold text-neutral-700 whitespace-nowrap capitalize">{name}</span>
-        {client.field && (
-          <span className="mt-0.5 text-[11px] sm:text-xs text-neutral-500 whitespace-nowrap capitalize">{client.field}</span>
-        )}
+        {field && <span className="mt-0.5 text-[11px] sm:text-xs text-neutral-500 whitespace-nowrap capitalize">{field}</span>}
       </div>
     </div>
   );
@@ -115,8 +113,9 @@ export const ClientsSection = ({ clients = [], loading = false }) => {
 
   const showSkeletons = loading && clients.length === 0;
   const { viewer, openPhoto: openViewer, closePhoto, viewedKey } = usePhotoViewer('data-client-av');
+  const fieldOf = (client) => (isArabic ? client.fieldAr || client.field : client.field || client.fieldAr);
   const openPhoto = (client, name, el) =>
-    openViewer({ key: client.id, photo: client.logo, name, subtitle: client.field }, el);
+    openViewer({ key: client.id, photo: client.logo, name, subtitle: fieldOf(client) }, el);
 
   if (!showSkeletons && clients.length === 0) return null;
 
@@ -190,11 +189,12 @@ export const ClientsSection = ({ clients = [], loading = false }) => {
                       <ClientPerson
                         client={client}
                         name={name}
+                        field={fieldOf(client)}
                         onOpenPhoto={openPhoto}
                         hidden={viewedKey === client.id}
                       />
                     ) : (
-                      <ClientWordmark logo={client.logo} name={name} field={client.field} />
+                      <ClientWordmark logo={client.logo} name={name} field={fieldOf(client)} />
                     )}
                   </div>
                 );
