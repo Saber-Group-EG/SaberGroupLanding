@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Sparkles, UserPlus } from 'lucide-react';
 import { useHomeCopy } from '../../i18n/hooks/useHomeCopy';
+import { PhotoViewer } from './PhotoViewer';
+import { usePhotoViewer } from './usePhotoViewer';
 
 const SKELETON_IDS = ['member-1', 'member-2', 'member-3', 'member-4', 'member-5', 'member-6'];
 
@@ -136,72 +137,6 @@ const MemberRow = ({ member, animate, hidden, onOpenPhoto }) => {
   );
 };
 
-// Photo viewer: the ring sits at its final size in the centre and starts scaled down onto the
-// tapped avatar, then animates to rest while the colour photo fades in over the grey one.
-// Only transform and opacity animate, so it stays smooth on phones.
-const finalBox = () => {
-  const size = Math.round(Math.min(320, window.innerWidth * 0.68, window.innerHeight * 0.48));
-  return { size, left: Math.round((window.innerWidth - size) / 2), top: Math.round((window.innerHeight - size) / 2 - 40) };
-};
-const onto = (rect, box) =>
-  `translate(${rect.left - box.left}px, ${rect.top - box.top}px) scale(${rect.width / box.size})`;
-
-const PhotoViewer = ({ viewer, onClose }) => {
-  const copy = useHomeCopy();
-  const { member, box, from, phase } = viewer;
-  const open = phase === 'open';
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={member.name}
-      onClick={onClose}
-      className={`fixed inset-0 z-[100] ${open ? 'cursor-pointer' : 'pointer-events-none'}`}
-    >
-      <div className={`absolute inset-0 bg-[rgba(5,6,8,.95)] transition-opacity duration-[400ms] ${open ? 'opacity-100' : 'opacity-0'}`} />
-      <div
-        className="fixed rounded-full overflow-hidden origin-top-left will-change-transform shadow-[0_30px_80px_-20px_rgba(0,0,0,.9)]"
-        style={{
-          left: box.left,
-          top: box.top,
-          width: box.size,
-          height: box.size,
-          transform: open ? 'none' : onto(from, box),
-          transition: phase === 'start' ? 'none' : 'transform .5s cubic-bezier(.22,.9,.24,1)',
-        }}
-      >
-        <img src={member.avatar} alt="" className="absolute inset-0 w-full h-full object-cover object-[50%_25%] grayscale" />
-        <img
-          src={member.avatar}
-          alt={member.name}
-          className={`absolute inset-0 w-full h-full object-cover object-[50%_25%] transition-opacity duration-[450ms] ${
-            open ? 'opacity-100 delay-150' : 'opacity-0'
-          }`}
-        />
-        <div
-          className={`absolute inset-0 rounded-full shadow-[inset_0_0_0_3px_#E5192D] transition-opacity duration-300 ${
-            open ? 'opacity-100 delay-300' : 'opacity-0'
-          }`}
-        />
-      </div>
-      <div
-        className={`fixed inset-x-0 text-center px-4 transition-[opacity,transform] duration-300 ${
-          open ? 'opacity-100 translate-y-0 delay-[250ms]' : 'opacity-0 translate-y-2.5'
-        }`}
-        style={{ top: box.top + box.size + 24 }}
-      >
-        <div className="text-[22px] font-extrabold text-white capitalize">{member.name}</div>
-        <div className="mt-1.5 text-[13px] font-semibold text-neutral-400 capitalize">{member.mainRole || member.role}</div>
-        <div className="mt-2.5">
-          <KindBadge kind={member.kind} />
-        </div>
-        <span className="sr-only">{copy.team.closePhoto}</span>
-      </div>
-    </div>,
-    document.body,
-  );
-};
-
 export const TeamSection = ({ onJoinTeam, members = [], loading = false }) => {
   const copy = useHomeCopy();
   // Each person's "On website" choice in the dashboard: crew and talent are listed, former
@@ -211,8 +146,6 @@ export const TeamSection = ({ onJoinTeam, members = [], loading = false }) => {
   const visibleCount = useVisibleCount();
   const [expanded, setExpanded] = useState(false);
   const [canScrollMore, setCanScrollMore] = useState(false);
-  const [viewer, setViewer] = useState(null);
-  const closeTimer = useRef(0);
   const listRef = useRef(null);
   const boxRef = useRef(null);
   const hasMore = people.length > visibleCount;
@@ -229,36 +162,21 @@ export const TeamSection = ({ onJoinTeam, members = [], loading = false }) => {
     return () => cancelAnimationFrame(frame);
   }, [updateFade, people.length]);
 
-  const openPhoto = useCallback((member, el) => {
-    clearTimeout(closeTimer.current);
-    setViewer({ member, box: finalBox(), from: el.getBoundingClientRect(), phase: 'start' });
-    // Two frames: the first paints the ring on the avatar, the second animates it to the centre.
-    requestAnimationFrame(() => requestAnimationFrame(() => setViewer((v) => v && { ...v, phase: 'open' })));
-  }, []);
-
-  const closePhoto = useCallback(() => {
-    setViewer((v) => {
-      if (!v || v.phase === 'closing') return v;
-      // Shrink back to where the avatar is now (the page may have moved).
-      const el = document.querySelector(`[data-team-av="${CSS.escape(memberKey(v.member))}"]`);
-      return { ...v, phase: 'closing', from: el ? el.getBoundingClientRect() : v.from };
-    });
-    clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(() => setViewer(null), 520);
-  }, []);
-
-  useEffect(() => {
-    if (!viewer) return undefined;
-    const onKey = (e) => e.key === 'Escape' && closePhoto();
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('scroll', closePhoto, { passive: true });
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('scroll', closePhoto);
-    };
-  }, [viewer, closePhoto]);
-
-  useEffect(() => () => clearTimeout(closeTimer.current), []);
+  const { viewer, openPhoto: openViewer, closePhoto, viewedKey } = usePhotoViewer('data-team-av');
+  const openPhoto = useCallback(
+    (member, el) =>
+      openViewer(
+        {
+          key: memberKey(member),
+          photo: member.avatar,
+          name: member.name,
+          subtitle: member.mainRole || member.role,
+          extra: <KindBadge kind={member.kind} />,
+        },
+        el,
+      ),
+    [openViewer],
+  );
 
   const toggleExpanded = () => {
     if (expanded) {
@@ -273,7 +191,6 @@ export const TeamSection = ({ onJoinTeam, members = [], loading = false }) => {
   const focusRing =
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5192D] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0e1115]';
   const gridClass = 'grid grid-cols-2 min-[901px]:grid-cols-3 gap-x-6 gap-y-2.5 max-sm:gap-3';
-  const viewedKey = viewer ? memberKey(viewer.member) : null;
 
   return (
     <section id="our-team" className="py-24 bg-[#0e1115] text-white border-b border-neutral-900 scroll-mt-16 relative overflow-hidden">
@@ -383,7 +300,7 @@ export const TeamSection = ({ onJoinTeam, members = [], loading = false }) => {
         </div>
       </div>
 
-      {viewer && <PhotoViewer viewer={viewer} onClose={closePhoto} />}
+      {viewer && <PhotoViewer viewer={viewer} onClose={closePhoto} closeLabel={copy.team.closePhoto} />}
     </section>
   );
 };
