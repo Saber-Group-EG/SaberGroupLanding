@@ -5,7 +5,7 @@ const apiBase = import.meta.env.VITE_CRM_BACKEND_URL || import.meta.env.VITE_LOC
 if (!apiBase) {
   // If no base is configured, axios will issue requests relative to the page origin (localhost during dev).
   // Log a clear warning to help debugging.
-  // eslint-disable-next-line no-console
+   
   console.warn('VITE_CRM_BACKEND_URL and VITE_LOCATION_API_URL are not set — API requests will use the site origin. Set VITE_CRM_BACKEND_URL in your .env to point to the API.');
 }
 
@@ -53,4 +53,16 @@ export async function fetchCities(params = { deleted: false, PageCount: 1000, pa
 export async function fetchGovernorates(params = { deleted: false, PageCount: 1000, page: 1, country: '' }) {
   // Use CRM backend for governorate endpoints so the configured CRM base URL is used
   return api.get('/government/public', { params });
+}
+
+/**
+ * Fetch subcategories for a company (public).
+ * Returns the full axios response — body lives in `res.data.data`.
+ * Each item: { _id, name (string or { en, ar }), slug, category, company, deleted }
+ */
+export async function fetchCompanySubCategories(
+  companyId = import.meta.env.VITE_CRM_COMPANY_ID,
+  params = { deleted: false, PageCount: 1000, page: 1 },
+) {
+  return api.get(`/subCategory/public/company/${companyId}`, { params });
 }

@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from '../i18n/hooks/useTranslation';
 import LanguageSwitcher from '../i18n/components/LanguageSwitcher';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import logo from '/auth-logo.png';
+import logo from '/saber-group-logo.png';
 
 const Navbar = () => {
   const { t, isArabic } = useTranslation();
@@ -21,6 +21,11 @@ const Navbar = () => {
       href: '/services',
     },
     { id: 'about', label: isArabic ? 'من نحن' : 'About', href: '/about' },
+    {
+      id: 'portfolio',
+      label: isArabic ? 'معرض الأعمال' : 'Portfolio',
+      href: '/portfolio',
+    },
     {
       id: 'contact',
       label: isArabic ? 'تواصل معنا' : 'Contact',
@@ -41,6 +46,7 @@ const Navbar = () => {
     if (path.startsWith('/join-us')) setActiveLink('join');
     else if (path.startsWith('/services')) setActiveLink('services');
     else if (path.startsWith('/about')) setActiveLink('about');
+    else if (path.startsWith('/portfolio')) setActiveLink('portfolio');
     else if (path.startsWith('/contact')) setActiveLink('contact');
     else setActiveLink('home');
   }, [location.pathname]);
@@ -92,6 +98,15 @@ const Navbar = () => {
             d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
           />
         );
+      case 'portfolio':
+        return (
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+          />
+        );
       case 'contact':
         return (
           <path
@@ -120,7 +135,7 @@ const Navbar = () => {
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
         isScrolled
           ? 'bg-white/90 dark:bg-dark-900/90 backdrop-blur-xl shadow-lg py-3'
-          : 'bg-transparent py-5'
+          : 'bg-transparent py-3'
       }`}
     >
       <div className="container mx-auto px-4 md:px-6">
