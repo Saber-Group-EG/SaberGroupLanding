@@ -120,25 +120,16 @@ export const TeamSection = ({ onJoinTeam, members = [], loading = false }) => {
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-[#E5192D]/10 rounded-full blur-[140px] pointer-events-none" />
 
       <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
-        {/* Header Section with Navigation Arrows */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-12">
-          <div>
-            <div className="flex items-center gap-2 text-neutral-400 font-bold text-xs tracking-[0.25em] uppercase mb-2">
-              <Sparkles className="w-3.5 h-3.5 text-[#E5192D]" />
-              <span>{copy.team.eyebrow}</span>
-            </div>
-            <h2 className="text-white font-black text-4xl sm:text-5xl lg:text-6xl tracking-tight uppercase leading-[1.05]">
-              {copy.team.heading.map((line) => (
-                <span key={line} className="block">
-                  {line}
-                </span>
-              ))}
-            </h2>
-            <div className="w-8 h-1 bg-[#E5192D] my-4 rounded-full" />
-            <p className="text-neutral-400 text-sm max-w-lg leading-relaxed">
-              {copy.team.intro}
-            </p>
+        {/* Header: eyebrow, then a one-line heading with the controls centred on it, then the intro */}
+        <div className="mb-12">
+          <div className="flex items-center gap-2 text-neutral-400 font-bold text-xs tracking-[0.25em] uppercase mb-2">
+            <Sparkles className="w-3.5 h-3.5 text-[#E5192D]" />
+            <span>{copy.team.eyebrow}</span>
           </div>
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 md:gap-8">
+            <h2 className="text-white font-black text-3xl sm:text-5xl lg:text-6xl tracking-tight uppercase leading-[1.05]">
+              {copy.team.heading.join(' ')}
+            </h2>
 
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
             {/* Slider Navigation Arrows */}
@@ -183,6 +174,11 @@ export const TeamSection = ({ onJoinTeam, members = [], loading = false }) => {
               <span>{copy.team.joinCta}</span>
             </button>
           </div>
+          </div>
+          <div className="w-8 h-1 bg-[#E5192D] my-4 rounded-full" />
+          <p className="text-neutral-400 text-sm max-w-lg leading-relaxed">
+            {copy.team.intro}
+          </p>
         </div>
 
         {showCarousel && (

@@ -69,8 +69,8 @@ export const SERVICES_DATA = [
 ];
 
 export const STATS_DATA = [
-  { id: 'projects', value: '200+' },
-  { id: 'clients', value: '50+' },
-  { id: 'years', value: '8+' },
+  { id: 'projects' }, // counted live in StatsSection
+  { id: 'clients' }, // counted live in StatsSection
+  { id: 'years', value: '10+' },
   { id: 'passion', value: '100%' },
 ];
