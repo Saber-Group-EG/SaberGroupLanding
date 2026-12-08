@@ -93,11 +93,11 @@ const MemberRow = ({ member, animate, hidden, onOpenPhoto }) => {
   const showPhoto = !failed && hasPhoto(member);
   const former = member.kind === 'former';
   const avatarClass =
-    'w-20 h-20 max-sm:w-[88px] max-sm:h-[88px] shrink-0 rounded-full overflow-hidden border border-neutral-800 bg-gradient-to-br from-neutral-800 to-neutral-950 flex items-center justify-center';
+    'w-24 h-24 max-sm:w-24 max-sm:h-24 shrink-0 rounded-full overflow-hidden border border-neutral-800 bg-gradient-to-br from-neutral-800 to-neutral-950 flex items-center justify-center';
 
   return (
     <div
-      className={`group flex items-center gap-3 px-3 py-2.5 rounded-xl border border-transparent hover:bg-neutral-900 hover:border-neutral-800 transition-[background-color,border-color] min-w-0
+      className={`group flex items-center gap-4 px-4 py-3.5 rounded-2xl border border-transparent hover:bg-neutral-900 hover:border-neutral-800 transition-[background-color,border-color] min-w-0
         max-sm:flex-col max-sm:text-center max-sm:gap-2.5 max-sm:px-2 max-sm:py-4 max-sm:rounded-2xl max-sm:bg-neutral-900 max-sm:border-neutral-800 ${
           former ? 'team-former' : ''
         } ${animate ? 'animate-[team-in_.35s_ease_both]' : ''}`}
@@ -121,15 +121,15 @@ const MemberRow = ({ member, animate, hidden, onOpenPhoto }) => {
         </button>
       ) : (
         <div className={avatarClass}>
-          <span className="text-xl max-sm:text-2xl font-extrabold text-neutral-400">{getMemberInitials(name)}</span>
+          <span className="text-2xl font-extrabold text-neutral-400">{getMemberInitials(name)}</span>
         </div>
       )}
       <div className="min-w-0 flex-1 max-sm:w-full">
         <div className="flex items-center flex-wrap gap-x-2 gap-y-1 min-w-0 max-sm:flex-col max-sm:gap-1.5">
-          <h3 className="text-[15px] font-bold text-white capitalize [overflow-wrap:anywhere] max-w-full">{name}</h3>
+          <h3 className="text-[17px] max-sm:text-[15px] font-bold text-white capitalize [overflow-wrap:anywhere] max-w-full">{name}</h3>
           <KindBadge kind={member.kind} />
         </div>
-        <p className="text-xs font-semibold text-neutral-400 mt-[3px] capitalize">{member.mainRole || member.role}</p>
+        <p className="text-[13px] font-semibold text-neutral-400 mt-1 capitalize">{member.mainRole || member.role}</p>
       </div>
       <SocialLinks member={member} name={name} />
     </div>
@@ -313,8 +313,8 @@ export const TeamSection = ({ onJoinTeam, members = [], loading = false }) => {
           {showSkeletons ? (
             <div role="status" aria-label={copy.team.eyebrow} className={gridClass}>
               {SKELETON_IDS.map((id) => (
-                <div key={id} className="flex items-center gap-3 px-3 py-2.5 max-sm:flex-col">
-                  <div aria-hidden="true" className="w-20 h-20 rounded-full bg-neutral-800 animate-pulse" />
+                <div key={id} className="flex items-center gap-4 px-4 py-3.5 max-sm:flex-col">
+                  <div aria-hidden="true" className="w-24 h-24 rounded-full bg-neutral-800 animate-pulse" />
                   <div className="flex-1 w-full space-y-2">
                     <div aria-hidden="true" className="h-3.5 w-2/3 rounded bg-neutral-800 animate-pulse max-sm:mx-auto" />
                     <div aria-hidden="true" className="h-2.5 w-1/2 rounded bg-neutral-800 animate-pulse max-sm:mx-auto" />
