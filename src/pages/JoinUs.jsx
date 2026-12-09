@@ -5,6 +5,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from '../i18n/hooks/useTranslation';
 import { getJobPositions } from '../store/slices/jobPositionsSlice';
 import { getFullUrl, getDefaultOgImage, SITE_NAME } from '../utils/ogMeta';
+import { formatSalary } from '../utils/money';
 
 const JoinUs = () => {
   const navigate = useNavigate();
@@ -214,7 +215,7 @@ const JoinUs = () => {
                     
                     {position.salaryVisible && position.salary > 0 && (
                       <span className="text-success-500 font-semibold text-sm">
-                        {position.salary.toLocaleString()} {t('joinUs:egp') || 'EGP'}
+                        {formatSalary(position.salary, position.salaryCurrency, isArabic)}
                       </span>
                     )}
                   </div>

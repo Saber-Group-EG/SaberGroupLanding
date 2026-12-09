@@ -45,6 +45,7 @@ import {
   isAllowedFileType,
   isFileWithinSizeLimit,
 } from '../utils/uploadValidation';
+import { formatSalary } from '../utils/money';
 
 const JobApplicationForm = () => {
   // Anti-spam: people never see or fill the honeypot, and take a while to fill the form.
@@ -2233,7 +2234,7 @@ const JobApplicationForm = () => {
             {jobPosition.salaryVisible && jobPosition.salary && (
               <p className="text-success-600 font-semibold mb-3">
                 {t('joinUs:salary') || 'Salary'}:{' '}
-                {jobPosition.salary.toLocaleString()} {t('joinUs:egp') || 'EGP'}
+                {formatSalary(jobPosition.salary, jobPosition.salaryCurrency, isArabic)}
               </p>
             )}
             <div className="flex items-center justify-center gap-4 flex-wrap text-sm text-light-600 dark:text-light-400">
