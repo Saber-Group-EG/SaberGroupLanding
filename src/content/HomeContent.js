@@ -334,6 +334,7 @@ const homeContent = {
         share: 'Share',
         shareAlert: 'Story link copied to clipboard!',
         fromProject: 'From project',
+        viewProject: 'View project',
       },
       project: {
         caseStudy: 'CASE STUDY',
@@ -878,6 +879,7 @@ const homeContent = {
         share: 'مشاركة',
         shareAlert: 'تم نسخ رابط القصة!',
         fromProject: 'من مشروع',
+        viewProject: 'عرض المشروع',
       },
       project: {
         caseStudy: 'دراسة حالة',

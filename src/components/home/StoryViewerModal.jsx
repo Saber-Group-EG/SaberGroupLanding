@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useSelector } from 'react-redux';
-import { X, ChevronLeft, ChevronRight, Pause, Play, Share2, Volume2, VolumeX, LoaderCircle } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { X, ChevronLeft, ChevronRight, Pause, Play, Share2, Volume2, VolumeX, LoaderCircle, ExternalLink } from 'lucide-react';
 import { useHomeCopy } from '../../i18n/hooks/useHomeCopy';
 import { getStoryInitials } from './useProjectStories';
 import { selectAllProjects } from '../../store/slices/projectsSlice';
@@ -50,6 +51,9 @@ export const StoryViewerModal = ({
   onClose,
 }) => {
   const copy = useHomeCopy();
+  const allProjects = useSelector(selectAllProjects);
+  const navigate = useNavigate();
+
   // Dual-slot preload: two persistent <video> elements so advancing never
   // remounts a fresh element that re-downloads the material video (the
   // original upload is tens of MB when the rendition is still missing).
@@ -94,24 +98,61 @@ export const StoryViewerModal = ({
   // (rendition 404 → original) reloads the active element.
   const activeVideoUrl = slots[activeSlot]?.url ?? null;
 
-  // Get all projects from Redux to resolve projectId -> projectName
-  const allProjects = useSelector(selectAllProjects);
-
   // Resolve project name client-side from projects Redux state
   // (instead of relying on backend-provided projectName in story group API)
-  const currentMaterialProjectName = useMemo(() => {
-    if (!currentMaterial?.projectId) return null;
-    const project = allProjects.find((p) => p.id === currentMaterial.projectId);
-    if (!project) return null;
-    return {
-      ar: project.titleAr || project.titleEn || '',
-      en: project.titleEn || project.titleAr || '',
-    };
-  }, [currentMaterial?.projectId, allProjects]);
+  // Supports both story groups (projectId) and project stories (projectSlug)
+  const currentMaterialProject = useMemo(() => {
+    const projectId = currentMaterial?.projectId;
+    const projectSlug = currentMaterial?.projectSlug;
+
+    if (!projectId && !projectSlug) {
+      console.log('[StoryViewer] No projectId or projectSlug on currentMaterial', { currentMaterial });
+      return null;
+    }
+
+    let found = null;
+    if (projectId) {
+      found = allProjects.find((p) => p.id === projectId) || null;
+    }
+    if (!found && projectSlug) {
+      found = allProjects.find((p) => p.slug === projectSlug) || null;
+    }
+
+    console.log('[StoryViewer] Project lookup', {
+      projectId,
+      projectSlug,
+      found: found ? { id: found.id, slug: found.slug, titleEn: found.titleEn } : null,
+      allProjectsIds: allProjects.map(p => p.id).slice(0, 10)
+    });
+    return found;
+  }, [currentMaterial?.projectId, currentMaterial?.projectSlug, allProjects]);
+
+  const currentMaterialProjectName = currentMaterialProject
+    ? {
+        ar: currentMaterialProject.titleAr || currentMaterialProject.titleEn || '',
+        en: currentMaterialProject.titleEn || currentMaterialProject.titleAr || '',
+      }
+    : null;
 
   const displayTitle = currentMaterialProjectName
     ? (copy.isArabic ? currentMaterialProjectName.ar : currentMaterialProjectName.en) || currentStory.title
     : currentStory.title;
+
+  const handleProjectTitleClick = () => {
+    console.log('[StoryViewer] Project title clicked', {
+      currentMaterialProjectId: currentMaterial?.projectId,
+      currentMaterialProjectSlug: currentMaterial?.projectSlug,
+      currentMaterialProject,
+      allProjectsCount: allProjects.length,
+    });
+    if (currentMaterialProject?.slug) {
+      onClose(); // Close the modal first
+      // Use setTimeout to ensure modal is closed before navigation
+      setTimeout(() => {
+        navigate(`/portfolio/${currentMaterialProject.slug}`);
+      }, 0);
+    }
+  };
 
   // Audible autoplay can still be rejected by strict browsers (an onEnded
   // advance carries no user activation), so retry muted — but never flip the
@@ -389,8 +430,17 @@ export const StoryViewerModal = ({
         <ChevronRight className="w-6 h-6 rtl:rotate-180" />
       </button>
 
+      {/* Tap areas for mobile story advancing — start below header (top-28)
+          so they don't overlap the project title, play button, or close button.
+          Story card is z-10, these are z-0. */}
+      <div className="absolute top-28 inset-x-0 bottom-0 z-0 flex" aria-hidden="true">
+        <div className="w-1/3 h-full cursor-pointer" onClick={handlePrev} />
+        <div className="w-1/3 h-full cursor-pointer" onClick={togglePause} />
+        <div className="w-1/3 h-full cursor-pointer" onClick={handleNext} />
+      </div>
+
       {/* Story Screen Card */}
-      <div className="relative w-full max-w-[400px] h-[85vh] max-h-[760px] rounded-3xl overflow-hidden shadow-2xl bg-neutral-950 border border-neutral-800 flex flex-col justify-between">
+      <div className="relative z-10 w-full max-w-[400px] h-[85vh] max-h-[760px] rounded-3xl overflow-hidden shadow-2xl bg-neutral-950 border border-neutral-800 flex flex-col justify-between">
 
         {/* Story Background: the two preload slots mount as soon as the story
             is opened, so the poster phase already buffers the current video
@@ -538,7 +588,26 @@ export const StoryViewerModal = ({
               </div>
               <div className="min-w-0">
                 <h4 className="text-white font-bold text-sm leading-tight">
-                  {displayTitle}
+                  <span
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (currentMaterialProject?.slug) handleProjectTitleClick();
+                    }}
+                    className="flex items-center gap-1.5 hover:text-[#E5192D] transition-colors cursor-pointer relative z-20 "
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if ((e.key === 'Enter' || e.key === ' ') && currentMaterialProject?.slug) {
+                        e.preventDefault();
+                        handleProjectTitleClick();
+                      }
+                    }}
+                  >
+                    {displayTitle}
+                    {currentMaterialProject?.slug && (
+                      <ExternalLink className="w-3 h-3 flex-shrink-0 opacity-60 hover:opacity-100 transition-opacity" aria-hidden="true" />
+                    )}
+                  </span>
                 </h4>
                 <p className="text-white/70 text-xs font-medium">
                   {currentMaterialProjectName
@@ -576,13 +645,6 @@ export const StoryViewerModal = ({
               </button>
             </div>
           </div>
-        </div>
-
-        {/* Tap areas for mobile story advancing */}
-        <div className="absolute inset-0 z-0 flex">
-          <div className="w-1/3 h-full cursor-pointer" onClick={handlePrev} />
-          <div className="w-1/3 h-full cursor-pointer" onClick={togglePause} />
-          <div className="w-1/3 h-full cursor-pointer" onClick={handleNext} />
         </div>
 
         {/* Bottom Story Caption & Details */}

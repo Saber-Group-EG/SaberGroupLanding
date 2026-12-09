@@ -272,7 +272,10 @@ const projectsSlice = createSlice({
 export const { clearError } = projectsSlice.actions;
 
 export const selectAllProjects = (state) => state.projects.rawProjects;
-export const selectPublishedProjects = (state) => state.projects.rawProjects.filter((p) => p.published === true);
+export const selectPublishedProjects = createSelector(
+  [(state) => state.projects.rawProjects],
+  (projects) => projects.filter((p) => p.published === true)
+);
 export const selectProjectsLoading = (state) => state.projects.loading;
 export const selectProjectsError = (state) => state.projects.error;
 

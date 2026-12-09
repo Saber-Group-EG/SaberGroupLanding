@@ -1,4 +1,4 @@
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk, createSelector } from '@reduxjs/toolkit';
 import axios from 'axios';
 
 const CLIENTS_API_URL = 'https://marketing-planner-tau.vercel.app/api/v1/project-companies';
@@ -86,7 +86,9 @@ const clientsSlice = createSlice({
   },
 });
 
-export const selectClients = (state) =>
-  [...state.clients.items].sort((a, b) => a.order - b.order);
+export const selectClients = createSelector(
+  [(state) => state.clients.items],
+  (items) => [...items].sort((a, b) => a.order - b.order)
+);
 
 export default clientsSlice.reducer;
