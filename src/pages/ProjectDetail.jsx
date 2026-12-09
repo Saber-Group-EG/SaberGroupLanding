@@ -741,9 +741,9 @@ const ProjectDetail = () => {
                             <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-950 truncate">
                               {isArabic ? comp.nameAr : comp.nameEn}
                             </span>
-                            {comp.field && (
+                            {((isArabic && comp.fieldAr) || comp.field) && (
                               <span className="text-[8px] sm:text-[9px] font-medium text-neutral-500 truncate">
-                                {comp.field}
+                                {(isArabic && comp.fieldAr) || comp.field}
                               </span>
                             )}
                           </div>

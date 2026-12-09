@@ -105,10 +105,7 @@ export const StoryViewerModal = ({
     const projectId = currentMaterial?.projectId;
     const projectSlug = currentMaterial?.projectSlug;
 
-    if (!projectId && !projectSlug) {
-      console.log('[StoryViewer] No projectId or projectSlug on currentMaterial', { currentMaterial });
-      return null;
-    }
+    if (!projectId && !projectSlug) return null;
 
     let found = null;
     if (projectId) {
@@ -118,12 +115,6 @@ export const StoryViewerModal = ({
       found = allProjects.find((p) => p.slug === projectSlug) || null;
     }
 
-    console.log('[StoryViewer] Project lookup', {
-      projectId,
-      projectSlug,
-      found: found ? { id: found.id, slug: found.slug, titleEn: found.titleEn } : null,
-      allProjectsIds: allProjects.map(p => p.id).slice(0, 10)
-    });
     return found;
   }, [currentMaterial?.projectId, currentMaterial?.projectSlug, allProjects]);
 
@@ -139,12 +130,6 @@ export const StoryViewerModal = ({
     : currentStory.title;
 
   const handleProjectTitleClick = () => {
-    console.log('[StoryViewer] Project title clicked', {
-      currentMaterialProjectId: currentMaterial?.projectId,
-      currentMaterialProjectSlug: currentMaterial?.projectSlug,
-      currentMaterialProject,
-      allProjectsCount: allProjects.length,
-    });
     if (currentMaterialProject?.slug) {
       onClose(); // Close the modal first
       // Use setTimeout to ensure modal is closed before navigation
