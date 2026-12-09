@@ -110,6 +110,7 @@ const transformProject = (raw) => {
 
   // Get first non-hidden company for backward compatibility
   const firstCompany = companies[0] || null;
+  const firstCompanyData = firstCompany?.companyId || {};
 
   return {
     id: raw._id,
@@ -125,33 +126,36 @@ const transformProject = (raw) => {
     photos,
     videos,
     mediaGroups,
-    clientName: resolveBilingual(firstCompany),
-    clientNameAr: firstCompany?.name?.ar || resolveBilingual(firstCompany),
+    clientName: resolveBilingual(firstCompanyData),
+    clientNameAr: firstCompanyData.name?.ar || resolveBilingual(firstCompanyData),
     hideClientName: raw.hideClientName === true,
     internalLayout: raw.internalLayout ?? null,
     insights: raw.insights || null,
-    client: (firstCompany && typeof firstCompany === 'object' && firstCompany._id)
+    client: (firstCompanyData && typeof firstCompanyData === 'object' && firstCompanyData._id)
       ? {
-          id: firstCompany._id,
-          nameEn: firstCompany.name?.en || '',
-          nameAr: firstCompany.name?.ar || '',
-          field: firstCompany.field || '',
-          logo: firstCompany.logo || '',
-          order: Number.isFinite(Number(firstCompany.order)) ? Number(firstCompany.order) : 999,
+          id: firstCompanyData._id,
+          nameEn: firstCompanyData.name?.en || '',
+          nameAr: firstCompanyData.name?.ar || '',
+          field: firstCompanyData.field || '',
+          logo: firstCompanyData.logo || '',
+          order: Number.isFinite(Number(firstCompanyData.order)) ? Number(firstCompanyData.order) : 999,
         }
       : null,
     // Multiple companies support
-    companies: companies.map((c) => ({
-      id: c._id,
-      nameEn: c.name?.en || '',
-      nameAr: c.name?.ar || '',
-      field: c.field || '',
-      fieldAr: c.fieldAr || '',
-      logo: c.logo || '',
-      kind: c.kind || 'brand',
-      order: Number.isFinite(Number(c.order)) ? Number(c.order) : 999,
-      isHidden: c.isHidden === true,
-    })).sort((a, b) => a.order - b.order),
+    companies: companies.map((c) => {
+      const companyData = c.companyId || {};
+      return {
+        id: c._id,
+        nameEn: companyData.name?.en || '',
+        nameAr: companyData.name?.ar || '',
+        field: companyData.field || '',
+        fieldAr: companyData.fieldAr || '',
+        logo: companyData.logo || '',
+        kind: companyData.kind || 'brand',
+        order: Number.isFinite(Number(companyData.order)) ? Number(companyData.order) : 999,
+        isHidden: c.isHidden === true,
+      };
+    }).sort((a, b) => a.order - b.order),
     locationAr: raw.location?.ar || (typeof raw.location === 'string' ? raw.location : ''),
     locationEn: raw.location?.en || (typeof raw.location === 'string' ? raw.location : ''),
     location: resolveBilingual(raw.location),
