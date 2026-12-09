@@ -42,13 +42,20 @@ export const useStoryGroups = () => {
         description: subtitle || '',
         category: subtitle || reelLabel,
         avatarImage: group.avatarImage || '',
-        thumbnail: (firstMaterial && firstMaterial.thumbnail) || group.coverImage || '',
+        thumbnail:
+          (firstMaterial && firstMaterial.thumbnail) ||
+          group.coverImage ||
+          (firstMaterial && firstMaterial.imageUrl) ||
+          '',
         fallbackThumbnail: group.coverImage || '',
         videosCount: group.videosCount,
+        photosCount: group.photosCount,
         materials: (group.materials || []).map((material) => ({
           id: material.id,
+          type: material.type === 'photo' ? 'photo' : 'video',
           videoUrl: material.videoUrl || '',
           storyVideoUrl: material.storyVideoUrl || material.videoUrl || '',
+          imageUrl: material.imageUrl || '',
           thumbnail: material.thumbnail || '',
           fallbackThumbnail: material.fallbackThumbnail || group.coverImage || '',
           description:

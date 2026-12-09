@@ -685,14 +685,9 @@ const ProjectDetail = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-6 pt-4 sm:pt-5 border-t border-neutral-200">
               {(isArabic ? project.locationAr : project.locationEn) && (
                 <div className="space-y-0.5 sm:space-y-1">
-                  {project.clientName && !project.hideClientName && (
-                    <>
-                      <span className="text-[9.5px] sm:text-[10px] font-extrabold uppercase tracking-widest text-neutral-400 font-sans-en block">{t('client', 'CLIENT')}</span>
-                      <div className="text-xs sm:text-[13px] font-extrabold text-neutral-950 leading-snug">{isArabic ? project.clientNameAr : project.clientName}</div>
-                    </>
-                  )}
-                  <div className="flex items-center gap-1 text-[10.5px] sm:text-[11px] text-neutral-500 font-medium">
-                    <MapPin className="w-3 h-3 shrink-0" />
+                  <span className="text-[9.5px] sm:text-[10px] font-extrabold uppercase tracking-widest text-neutral-400 font-sans-en block">{t('location', 'LOCATION')}</span>
+                  <div className="flex items-center gap-1 text-[11px] sm:text-[12px] font-extrabold text-neutral-950 leading-snug">
+                    <MapPin className="w-3 h-3 shrink-0 text-neutral-500" />
                     <span>{isArabic ? project.locationAr : project.locationEn}</span>
                   </div>
                 </div>
@@ -722,6 +717,38 @@ const ProjectDetail = () => {
                         : (isArabic ? sub.name?.ar : sub.name?.en) || sub.name?.en || sub.name?.ar || sub._id || '';
                       return <div key={i}>{name}</div>;
                     })}
+                  </div>
+                </div>
+              )}
+              {/* COMPANIES */}
+              {(project.companies || []).length > 0 && (
+                <div className="space-y-0.5 sm:space-y-1">
+                  <span className="text-[9.5px] sm:text-[10px] font-extrabold uppercase tracking-widest text-neutral-400 font-sans-en block">{t('companies', 'COMPANIES')}</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(project.companies || [])
+                      .filter((comp) => !comp.isHidden)
+                      .map((comp, i) => (
+                        <div key={i} className="group flex items-center gap-1.5 px-2.5 py-1 bg-neutral-50 hover:bg-neutral-100 border border-neutral-100 hover:border-neutral-200 rounded-[3px] transition-all cursor-default">
+                          {comp.logo && (
+                            <img
+                              src={comp.logo}
+                              alt=""
+                              className="w-4 h-4 sm:w-5 sm:h-5 rounded object-contain opacity-80 group-hover:opacity-100 transition-opacity"
+                              loading="lazy"
+                            />
+                          )}
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-950 truncate">
+                              {isArabic ? comp.nameAr : comp.nameEn}
+                            </span>
+                            {((isArabic && comp.fieldAr) || comp.field) && (
+                              <span className="text-[8px] sm:text-[9px] font-medium text-neutral-500 truncate">
+                                {(isArabic && comp.fieldAr) || comp.field}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
                   </div>
                 </div>
               )}

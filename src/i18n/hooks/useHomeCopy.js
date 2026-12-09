@@ -7,5 +7,8 @@ import homeContent from '../../content/HomeContent';
 export const useHomeCopy = () => {
   const { isArabic } = useTranslation();
 
-  return homeContent[isArabic ? 'ar' : 'en'];
+  return {
+    ...homeContent[isArabic ? 'ar' : 'en'],
+    isArabic,
+  };
 };

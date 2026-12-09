@@ -1,13 +1,20 @@
-import { useState, useRef, useEffect } from 'react';
-import { X, ChevronLeft, ChevronRight, Pause, Play, Share2, Volume2, VolumeX, LoaderCircle } from 'lucide-react';
+import { useState, useRef, useEffect, useMemo } from 'react';
+import { useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
+import { X, ChevronLeft, ChevronRight, Pause, Play, Share2, Volume2, VolumeX, LoaderCircle, ExternalLink } from 'lucide-react';
 import { useHomeCopy } from '../../i18n/hooks/useHomeCopy';
 import { getStoryInitials } from './useProjectStories';
+import { selectAllProjects } from '../../store/slices/projectsSlice';
 import {
   requestVideoPrefetch,
   nextStoryVideoUrls,
   pauseVideoWarmup,
   resumeVideoWarmup,
 } from '../../utils/storyVideoPrefetch';
+
+// How long a photo stays on screen before the reel advances, matching the
+// familiar Instagram story default.
+const PHOTO_DURATION_MS = 5000;
 
 // One recipe for what each slot holds — the selected material plus the one
 // behind it. The useState initializer for `slots` and planSlots both call it
@@ -17,16 +24,24 @@ import {
 const buildSlotPlan = (storyList, pIdx, mIdx) => {
   const mat = storyList[pIdx]?.materials?.[mIdx];
   const nextM = storyList[pIdx]?.materials?.[mIdx + 1];
-  const toSlot = (material, slotMIdx) => ({
-    pIdx,
-    mIdx: slotMIdx,
-    // Play the small `-story` rendition when it exists; fullUrl keeps the
-    // original so an onError can repoint the element at the file that is
-    // known to be there (until the renditions are uploaded, every slot is
-    // effectively on the original).
-    url: material?.storyVideoUrl || material?.videoUrl || null,
-    fullUrl: material?.videoUrl || null,
-  });
+  const toSlot = (material, slotMIdx) => {
+    // Photos have no rendition — the (already proxied) display URL is the
+    // whole story, so both url and fullUrl point at it.
+    if (material?.type === 'photo') {
+      const imageUrl = material.imageUrl || null;
+      return { pIdx, mIdx: slotMIdx, type: 'photo', url: imageUrl, fullUrl: imageUrl };
+    }
+    // Use original video URL directly to avoid CORS issues with Cloudflare
+    // transformation endpoint (/cdn-cgi/media/) which may not forward CORS headers.
+    // fullUrl is kept as the same URL for potential future fallback logic.
+    return {
+      pIdx,
+      mIdx: slotMIdx,
+      type: 'video',
+      url: material?.videoUrl || material?.storyVideoUrl || null,
+      fullUrl: material?.videoUrl || material?.storyVideoUrl || null,
+    };
+  };
   return [toSlot(mat, mIdx), nextM ? toSlot(nextM, mIdx + 1) : null];
 };
 
@@ -36,10 +51,16 @@ export const StoryViewerModal = ({
   onClose,
 }) => {
   const copy = useHomeCopy();
+  const allProjects = useSelector(selectAllProjects);
+  const navigate = useNavigate();
+
   // Dual-slot preload: two persistent <video> elements so advancing never
   // remounts a fresh element that re-downloads the material video (the
   // original upload is tens of MB when the rendition is still missing).
   const videoRefs = useRef([null, null]);
+  // Elapsed time of the current photo, so pausing and resuming keeps the
+  // progress bar where the viewer left it instead of jumping back to zero.
+  const photoElapsedRef = useRef(0);
   const [currentIndex, setCurrentIndex] = useState(() => {
     if (initialStory) {
       const idx = stories.findIndex((s) => s.id === initialStory.id);
@@ -68,10 +89,55 @@ export const StoryViewerModal = ({
   const [isBuffering, setIsBuffering] = useState(false);
 
   const currentStory = stories[currentIndex];
+  // Guard: if no current story (empty array or invalid index), return early
+  if (!currentStory) return null;
+
   const currentMaterial = currentStory?.materials?.[materialIndex] ?? null;
+  const currentMaterialType = currentMaterial?.type === 'photo' ? 'photo' : 'video';
   // Tracked separately so the play effect can re-enter after a fallback swap
   // (rendition 404 → original) reloads the active element.
   const activeVideoUrl = slots[activeSlot]?.url ?? null;
+
+  // Resolve project name client-side from projects Redux state
+  // (instead of relying on backend-provided projectName in story group API)
+  // Supports both story groups (projectId) and project stories (projectSlug)
+  const currentMaterialProject = useMemo(() => {
+    const projectId = currentMaterial?.projectId;
+    const projectSlug = currentMaterial?.projectSlug;
+
+    if (!projectId && !projectSlug) return null;
+
+    let found = null;
+    if (projectId) {
+      found = allProjects.find((p) => p.id === projectId) || null;
+    }
+    if (!found && projectSlug) {
+      found = allProjects.find((p) => p.slug === projectSlug) || null;
+    }
+
+    return found;
+  }, [currentMaterial?.projectId, currentMaterial?.projectSlug, allProjects]);
+
+  const currentMaterialProjectName = currentMaterialProject
+    ? {
+        ar: currentMaterialProject.titleAr || currentMaterialProject.titleEn || '',
+        en: currentMaterialProject.titleEn || currentMaterialProject.titleAr || '',
+      }
+    : null;
+
+  const displayTitle = currentMaterialProjectName
+    ? (copy.isArabic ? currentMaterialProjectName.ar : currentMaterialProjectName.en) || currentStory.title
+    : currentStory.title;
+
+  const handleProjectTitleClick = () => {
+    if (currentMaterialProject?.slug) {
+      onClose(); // Close the modal first
+      // Use setTimeout to ensure modal is closed before navigation
+      setTimeout(() => {
+        navigate(`/portfolio/${currentMaterialProject.slug}`);
+      }, 0);
+    }
+  };
 
   // Audible autoplay can still be rejected by strict browsers (an onEnded
   // advance carries no user activation), so retry muted — but never flip the
@@ -150,6 +216,7 @@ export const StoryViewerModal = ({
   };
 
   const resetPlayback = () => {
+    photoElapsedRef.current = 0;
     setProgress(0);
     setIsPaused(false);
   };
@@ -259,6 +326,10 @@ export const StoryViewerModal = ({
       startPlayback();
       return;
     }
+    if (currentMaterialType === 'photo') {
+      setIsPaused((previous) => !previous);
+      return;
+    }
     const video = videoRefs.current[activeSlot];
     if (!video) return;
     if (video.paused) {
@@ -271,6 +342,35 @@ export const StoryViewerModal = ({
       video.pause();
     }
   };
+
+  // The advance runs inside an interval, so it reads the latest handleNext
+  // through a ref instead of capturing the one from the render that started
+  // the timer.
+  const handleNextRef = useRef(handleNext);
+  useEffect(() => {
+    handleNextRef.current = handleNext;
+  });
+
+  // Photos have no `ended` event, so they advance on a timer that also drives
+  // the progress bar. Pausing cleans the interval up and resuming continues
+  // from the stored elapsed time.
+  useEffect(() => {
+    if (!initialStory || !started || isPaused || currentMaterialType !== 'photo') {
+      return undefined;
+    }
+    const base = photoElapsedRef.current;
+    const startedAt = Date.now();
+    const id = window.setInterval(() => {
+      const elapsed = base + (Date.now() - startedAt);
+      photoElapsedRef.current = elapsed;
+      setProgress(Math.min(100, (elapsed / PHOTO_DURATION_MS) * 100));
+      if (elapsed >= PHOTO_DURATION_MS) {
+        window.clearInterval(id);
+        handleNextRef.current();
+      }
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [initialStory, started, isPaused, currentIndex, materialIndex, currentMaterialType]);
 
   const handleTimeUpdate = () => {
     const video = videoRefs.current[activeSlot];
@@ -315,8 +415,17 @@ export const StoryViewerModal = ({
         <ChevronRight className="w-6 h-6 rtl:rotate-180" />
       </button>
 
+      {/* Tap areas for mobile story advancing — start below header (top-28)
+          so they don't overlap the project title, play button, or close button.
+          Story card is z-10, these are z-0. */}
+      <div className="absolute top-28 inset-x-0 bottom-0 z-0 flex" aria-hidden="true">
+        <div className="w-1/3 h-full cursor-pointer" onClick={handlePrev} />
+        <div className="w-1/3 h-full cursor-pointer" onClick={togglePause} />
+        <div className="w-1/3 h-full cursor-pointer" onClick={handleNext} />
+      </div>
+
       {/* Story Screen Card */}
-      <div className="relative w-full max-w-[400px] h-[85vh] max-h-[760px] rounded-3xl overflow-hidden shadow-2xl bg-neutral-950 border border-neutral-800 flex flex-col justify-between">
+      <div className="relative z-10 w-full max-w-[400px] h-[85vh] max-h-[760px] rounded-3xl overflow-hidden shadow-2xl bg-neutral-950 border border-neutral-800 flex flex-col justify-between">
 
         {/* Story Background: the two preload slots mount as soon as the story
             is opened, so the poster phase already buffers the current video
@@ -327,6 +436,20 @@ export const StoryViewerModal = ({
             const slot = slots[i];
             if (!slot?.url) return null;
             const active = i === activeSlot;
+            const slotClassName = active
+              ? 'w-full h-full object-cover object-center'
+              : 'absolute w-px h-px opacity-0 pointer-events-none';
+            if (slot.type === 'photo') {
+              return (
+                <img
+                  key={`slot-${i}`}
+                  src={slot.url}
+                  alt={currentStory.title}
+                  className={slotClassName}
+                  onError={active ? () => handleSlotError(i) : undefined}
+                />
+              );
+            }
             // Inactive slot stays 1px in the DOM instead of display:none:
             // hiding it lets the browser suspend the preload buffering.
             return (
@@ -342,11 +465,7 @@ export const StoryViewerModal = ({
                 playsInline
                 muted={active ? isMuted : true}
                 autoPlay={active && started}
-                className={
-                  active
-                    ? 'w-full h-full object-cover object-center'
-                    : 'absolute w-px h-px opacity-0 pointer-events-none'
-                }
+                className={slotClassName}
                 onTimeUpdate={active ? handleTimeUpdate : undefined}
                 onEnded={
                   active
@@ -454,10 +573,31 @@ export const StoryViewerModal = ({
               </div>
               <div className="min-w-0">
                 <h4 className="text-white font-bold text-sm leading-tight">
-                  {currentStory.title}
+                  <span
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (currentMaterialProject?.slug) handleProjectTitleClick();
+                    }}
+                    className="flex items-center gap-1.5 hover:text-[#E5192D] transition-colors cursor-pointer relative z-20 "
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if ((e.key === 'Enter' || e.key === ' ') && currentMaterialProject?.slug) {
+                        e.preventDefault();
+                        handleProjectTitleClick();
+                      }
+                    }}
+                  >
+                    {displayTitle}
+                    {currentMaterialProject?.slug && (
+                      <ExternalLink className="w-3 h-3 flex-shrink-0 opacity-60 hover:opacity-100 transition-opacity" aria-hidden="true" />
+                    )}
+                  </span>
                 </h4>
                 <p className="text-white/70 text-xs font-medium">
-                  {currentStory.category} • Saber Group
+                  {currentMaterialProjectName
+                    ? `${copy.modals.storyViewer.fromProject} · Saber Group`
+                    : `${currentStory.category} • Saber Group`}
                 </p>
               </div>
             </div>
@@ -472,7 +612,7 @@ export const StoryViewerModal = ({
                   {isPaused ? <Play className="w-4 h-4 fill-white" /> : <Pause className="w-4 h-4" />}
                 </button>
               ) : null}
-              {started ? (
+              {started && currentMaterialType === 'video' ? (
                 <button
                   onClick={() => setIsMuted(!isMuted)}
                   aria-label={isMuted ? 'Unmute' : 'Mute'}
@@ -490,13 +630,6 @@ export const StoryViewerModal = ({
               </button>
             </div>
           </div>
-        </div>
-
-        {/* Tap areas for mobile story advancing */}
-        <div className="absolute inset-0 z-0 flex">
-          <div className="w-1/3 h-full cursor-pointer" onClick={handlePrev} />
-          <div className="w-1/3 h-full cursor-pointer" onClick={togglePause} />
-          <div className="w-1/3 h-full cursor-pointer" onClick={handleNext} />
         </div>
 
         {/* Bottom Story Caption & Details */}

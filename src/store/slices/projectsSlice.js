@@ -39,6 +39,11 @@ const transformProject = (raw) => {
   const videos = [];
   const mediaGroups = [];
 
+  // Filter companies: exclude isHidden=true
+  const companies = Array.isArray(raw.company)
+    ? raw.company.filter((c) => c && c.isHidden !== true)
+    : (raw.company && raw.company.isHidden !== true ? [raw.company] : []);
+
   if (Array.isArray(raw.material)) {
     raw.material.forEach((mat) => {
       const caption = resolveBilingual(mat.caption);
@@ -103,6 +108,10 @@ const transformProject = (raw) => {
   const fullMainCover = raw.fullMainCover || null;
   const galleryImages = photos.map((p) => p.url);
 
+  // Get first non-hidden company for backward compatibility
+  const firstCompany = companies[0] || null;
+  const firstCompanyData = firstCompany?.companyId || {};
+
   return {
     id: raw._id,
     slug: getEnSlug(raw),
@@ -117,21 +126,36 @@ const transformProject = (raw) => {
     photos,
     videos,
     mediaGroups,
-    clientName: resolveBilingual(raw.company),
-    clientNameAr: raw.company?.ar || raw.company?.name?.ar || resolveBilingual(raw.company),
+    clientName: resolveBilingual(firstCompanyData),
+    clientNameAr: firstCompanyData.name?.ar || resolveBilingual(firstCompanyData),
     hideClientName: raw.hideClientName === true,
     internalLayout: raw.internalLayout ?? null,
     insights: raw.insights || null,
-    client: (raw.company && typeof raw.company === 'object' && raw.company._id)
+    client: (firstCompanyData && typeof firstCompanyData === 'object' && firstCompanyData._id)
       ? {
-          id: raw.company._id,
-          nameEn: raw.company.name?.en || '',
-          nameAr: raw.company.name?.ar || '',
-          field: raw.company.field || '',
-          logo: raw.company.logo || '',
-          order: Number.isFinite(Number(raw.company.order)) ? Number(raw.company.order) : 999,
+          id: firstCompanyData._id,
+          nameEn: firstCompanyData.name?.en || '',
+          nameAr: firstCompanyData.name?.ar || '',
+          field: firstCompanyData.field || '',
+          logo: firstCompanyData.logo || '',
+          order: Number.isFinite(Number(firstCompanyData.order)) ? Number(firstCompanyData.order) : 999,
         }
       : null,
+    // Multiple companies support
+    companies: companies.map((c) => {
+      const companyData = c.companyId || {};
+      return {
+        id: c._id,
+        nameEn: companyData.name?.en || '',
+        nameAr: companyData.name?.ar || '',
+        field: companyData.field || '',
+        fieldAr: companyData.fieldAr || '',
+        logo: companyData.logo || '',
+        kind: companyData.kind || 'brand',
+        order: Number.isFinite(Number(companyData.order)) ? Number(companyData.order) : 999,
+        isHidden: c.isHidden === true,
+      };
+    }).sort((a, b) => a.order - b.order),
     locationAr: raw.location?.ar || (typeof raw.location === 'string' ? raw.location : ''),
     locationEn: raw.location?.en || (typeof raw.location === 'string' ? raw.location : ''),
     location: resolveBilingual(raw.location),
@@ -248,7 +272,10 @@ const projectsSlice = createSlice({
 export const { clearError } = projectsSlice.actions;
 
 export const selectAllProjects = (state) => state.projects.rawProjects;
-export const selectPublishedProjects = (state) => state.projects.rawProjects.filter((p) => p.published === true);
+export const selectPublishedProjects = createSelector(
+  [(state) => state.projects.rawProjects],
+  (projects) => projects.filter((p) => p.published === true)
+);
 export const selectProjectsLoading = (state) => state.projects.loading;
 export const selectProjectsError = (state) => state.projects.error;
 

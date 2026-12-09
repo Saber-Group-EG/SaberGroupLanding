@@ -179,7 +179,9 @@ export const StoryGroupsSection = ({ groups, loading, error, onSelectGroup, fall
                           </span>
                           <span className="text-white/80 text-[10px] font-medium truncate leading-tight mt-0.5">
                             {group.subtitle ||
-                              `${copy.storyGroups.reelLabel} · ${group.videosCount} ${copy.storyGroups.videosLabel}`}
+                              (group.videosCount > 0
+                                ? `${copy.storyGroups.reelLabel} · ${group.videosCount} ${copy.storyGroups.videosLabel}`
+                                : `${copy.storyGroups.reelLabel} · ${group.photosCount} ${copy.storyGroups.photosLabel}`)}
                           </span>
                         </div>
                       </div>

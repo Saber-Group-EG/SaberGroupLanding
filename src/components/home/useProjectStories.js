@@ -114,6 +114,9 @@ export const useProjectStories = () => {
           thumbnail: resolveThumbnail(video, project),
           fallbackThumbnail: resolveProjectImage(project),
           description: caption || projectDescription || '',
+          // Add project reference so StoryViewerModal can navigate to project
+          projectId: project.id,
+          projectSlug: project.slug,
         };
       });
 

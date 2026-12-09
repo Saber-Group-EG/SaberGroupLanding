@@ -51,6 +51,7 @@ const homeContent = {
       createdBy: 'Created by · Saber Group',
       reelLabel: 'Reel',
       videosLabel: 'videos',
+      photosLabel: 'photos',
       viewAll: 'WATCH ALL REELS',
       scrollNext: 'Scroll reels right',
       openStory: 'Open story reel',
@@ -332,6 +333,8 @@ const homeContent = {
         shotOn: 'Shot on ARRI Alexa • 24fps',
         share: 'Share',
         shareAlert: 'Story link copied to clipboard!',
+        fromProject: 'From project',
+        viewProject: 'View project',
       },
       project: {
         caseStudy: 'CASE STUDY',
@@ -593,6 +596,7 @@ const homeContent = {
       createdBy: 'بواسطة سابر جروب',
       reelLabel: 'ريل',
       videosLabel: 'فيديو',
+      photosLabel: 'صورة',
       viewAll: 'شاهد كل الريلز',
       scrollNext: 'عرض المزيد من الريلز',
       openStory: 'افتح ريل القصة',
@@ -874,6 +878,8 @@ const homeContent = {
         shotOn: 'تم التصوير بـ ARRI Alexa • 24fps',
         share: 'مشاركة',
         shareAlert: 'تم نسخ رابط القصة!',
+        fromProject: 'من مشروع',
+        viewProject: 'عرض المشروع',
       },
       project: {
         caseStudy: 'دراسة حالة',

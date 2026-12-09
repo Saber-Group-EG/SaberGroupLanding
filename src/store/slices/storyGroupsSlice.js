@@ -4,7 +4,7 @@ import { getProxiedCoverUrl } from '../../utils/imageProxy';
 import { storyRenditionUrl } from '../../utils/storyRendition';
 
 const STORY_GROUPS_API_URL = 'https://marketing-planner-tau.vercel.app/api/v1/story-groups/public';
-const CACHE_KEY = 'saber_storygroups_cache_v1';
+const CACHE_KEY = 'saber_storygroups_cache_v3';
 
 const loadFromCache = () => {
   try {
@@ -43,8 +43,12 @@ const renderableImage = (url) =>
 
 const orderValue = (item) => (Number.isFinite(Number(item?.order)) ? Number(item.order) : 999);
 
-// Returns null for groups we must not render (deleted, or no playable video)
-// so the thunk can drop them before they ever reach state.
+// Story groups created before photos were supported only ever carry videos;
+// anything without an explicit `photo` type is therefore a video.
+const materialType = (mat) => (mat?.type === 'photo' ? 'photo' : 'video');
+
+// Returns null for groups we must not render (deleted, or no media at all) so
+// the thunk can drop them before they ever reach state.
 const transformStoryGroup = (raw) => {
   if (raw.deleted === true) return null;
 
@@ -53,33 +57,53 @@ const transformStoryGroup = (raw) => {
   const firstThumb = Array.isArray(raw.material)
     ? raw.material.find((mat) => mat?.thumbnail)?.thumbnail || ''
     : '';
-  const coverRaw = raw.coverImage?.url || firstThumb || '';
+  const rawMaterials = (Array.isArray(raw.material) ? raw.material : [])
+    .filter((mat) => typeof mat?.url === 'string' && mat.url.trim() !== '')
+    .sort((a, b) => orderValue(a) - orderValue(b));
+  const firstPhoto = rawMaterials.find((mat) => materialType(mat) === 'photo');
+  const coverRaw = raw.coverImage?.url || firstThumb || firstPhoto?.url || '';
   const coverImage = getProxiedCoverUrl(coverRaw, { width: 500, quality: 75 });
   const fallbackThumbnail = coverRaw
     ? getProxiedCoverUrl(coverRaw, { width: 400, quality: 40 })
     : '';
 
-  const materials = (Array.isArray(raw.material) ? raw.material : [])
-    .filter((mat) => mat?.type === 'video' && mat.url)
-    .sort((a, b) => orderValue(a) - orderValue(b))
-    .map((mat) => {
-      const caption = resolveBilingual(mat.caption);
-      return {
-        id: mat._id,
-        // videoUrl stays the ORIGINAL: full-quality consumers rely on it —
-        // only the story viewer asks for the rendition.
-        videoUrl: mat.url,
-        storyVideoUrl: storyRenditionUrl(mat.url),
-        thumbnail: renderableImage(mat.thumbnail)
-          ? getProxiedCoverUrl(mat.thumbnail, { width: 400, quality: 40 })
-          : '',
-        fallbackThumbnail,
-        caption,
-        captionAr: mat.caption?.ar || mat.caption?.name?.ar || caption,
-      };
-    });
+  const materials = rawMaterials.map((mat) => {
+    const caption = resolveBilingual(mat.caption);
+    const type = materialType(mat);
+    const isPhoto = type === 'photo';
+    // Photos are their own preview; videos only have a thumbnail when the
+    // dashboard captured one.
+    const thumbnailSource = isPhoto
+      ? mat.url
+      : renderableImage(mat.thumbnail)
+        ? mat.thumbnail
+        : '';
+
+    return {
+      id: mat._id,
+      type,
+      // videoUrl stays the ORIGINAL: full-quality consumers rely on it —
+      // only the story viewer asks for the rendition.
+      videoUrl: isPhoto ? '' : mat.url,
+      storyVideoUrl: isPhoto ? '' : storyRenditionUrl(mat.url),
+      // Display-ready photo URL; empty for videos.
+      imageUrl: isPhoto ? getProxiedCoverUrl(mat.url, { width: 1080, quality: 78 }) : '',
+      thumbnail: thumbnailSource
+        ? getProxiedCoverUrl(thumbnailSource, { width: 400, quality: 40 })
+        : '',
+      fallbackThumbnail,
+      caption,
+      captionAr: mat.caption?.ar || mat.caption?.name?.ar || caption,
+      // Project info for multi-project story groups
+      projectId: mat.projectId,
+      projectName: mat.projectName,
+    };
+  });
 
   if (materials.length === 0) return null;
+
+  const videoCount = materials.filter((mat) => mat.type === 'video').length;
+  const photoCount = materials.length - videoCount;
 
   return {
     id: raw._id,
@@ -91,7 +115,8 @@ const transformStoryGroup = (raw) => {
     coverImageRaw: coverRaw,
     avatarImage: coverRaw ? getProxiedCoverUrl(coverRaw, { width: 96, quality: 60 }) : '',
     order: Number.isFinite(Number(raw.order)) ? Number(raw.order) : 999,
-    videosCount: materials.length,
+    videosCount: videoCount,
+    photosCount: photoCount,
     materials,
   };
 };
