@@ -9,6 +9,10 @@ import {
   resumeVideoWarmup,
 } from '../../utils/storyVideoPrefetch';
 
+// How long a photo stays on screen before the reel advances, matching the
+// familiar Instagram story default.
+const PHOTO_DURATION_MS = 5000;
+
 // One recipe for what each slot holds — the selected material plus the one
 // behind it. The useState initializer for `slots` and planSlots both call it
 // so they can never disagree: if the opened story's plan differed from
@@ -17,16 +21,25 @@ import {
 const buildSlotPlan = (storyList, pIdx, mIdx) => {
   const mat = storyList[pIdx]?.materials?.[mIdx];
   const nextM = storyList[pIdx]?.materials?.[mIdx + 1];
-  const toSlot = (material, slotMIdx) => ({
-    pIdx,
-    mIdx: slotMIdx,
-    // Play the small `-story` rendition when it exists; fullUrl keeps the
-    // original so an onError can repoint the element at the file that is
-    // known to be there (until the renditions are uploaded, every slot is
-    // effectively on the original).
-    url: material?.storyVideoUrl || material?.videoUrl || null,
-    fullUrl: material?.videoUrl || null,
-  });
+  const toSlot = (material, slotMIdx) => {
+    // Photos have no rendition — the (already proxied) display URL is the
+    // whole story, so both url and fullUrl point at it.
+    if (material?.type === 'photo') {
+      const imageUrl = material.imageUrl || null;
+      return { pIdx, mIdx: slotMIdx, type: 'photo', url: imageUrl, fullUrl: imageUrl };
+    }
+    return {
+      pIdx,
+      mIdx: slotMIdx,
+      type: 'video',
+      // Play the small `-story` rendition when it exists; fullUrl keeps the
+      // original so an onError can repoint the element at the file that is
+      // known to be there (until the renditions are uploaded, every slot is
+      // effectively on the original).
+      url: material?.storyVideoUrl || material?.videoUrl || null,
+      fullUrl: material?.videoUrl || null,
+    };
+  };
   return [toSlot(mat, mIdx), nextM ? toSlot(nextM, mIdx + 1) : null];
 };
 
@@ -40,6 +53,9 @@ export const StoryViewerModal = ({
   // remounts a fresh element that re-downloads the material video (the
   // original upload is tens of MB when the rendition is still missing).
   const videoRefs = useRef([null, null]);
+  // Elapsed time of the current photo, so pausing and resuming keeps the
+  // progress bar where the viewer left it instead of jumping back to zero.
+  const photoElapsedRef = useRef(0);
   const [currentIndex, setCurrentIndex] = useState(() => {
     if (initialStory) {
       const idx = stories.findIndex((s) => s.id === initialStory.id);
@@ -69,6 +85,7 @@ export const StoryViewerModal = ({
 
   const currentStory = stories[currentIndex];
   const currentMaterial = currentStory?.materials?.[materialIndex] ?? null;
+  const currentMaterialType = currentMaterial?.type === 'photo' ? 'photo' : 'video';
   // Tracked separately so the play effect can re-enter after a fallback swap
   // (rendition 404 → original) reloads the active element.
   const activeVideoUrl = slots[activeSlot]?.url ?? null;
@@ -150,6 +167,7 @@ export const StoryViewerModal = ({
   };
 
   const resetPlayback = () => {
+    photoElapsedRef.current = 0;
     setProgress(0);
     setIsPaused(false);
   };
@@ -259,6 +277,10 @@ export const StoryViewerModal = ({
       startPlayback();
       return;
     }
+    if (currentMaterialType === 'photo') {
+      setIsPaused((previous) => !previous);
+      return;
+    }
     const video = videoRefs.current[activeSlot];
     if (!video) return;
     if (video.paused) {
@@ -271,6 +293,35 @@ export const StoryViewerModal = ({
       video.pause();
     }
   };
+
+  // The advance runs inside an interval, so it reads the latest handleNext
+  // through a ref instead of capturing the one from the render that started
+  // the timer.
+  const handleNextRef = useRef(handleNext);
+  useEffect(() => {
+    handleNextRef.current = handleNext;
+  });
+
+  // Photos have no `ended` event, so they advance on a timer that also drives
+  // the progress bar. Pausing cleans the interval up and resuming continues
+  // from the stored elapsed time.
+  useEffect(() => {
+    if (!initialStory || !started || isPaused || currentMaterialType !== 'photo') {
+      return undefined;
+    }
+    const base = photoElapsedRef.current;
+    const startedAt = Date.now();
+    const id = window.setInterval(() => {
+      const elapsed = base + (Date.now() - startedAt);
+      photoElapsedRef.current = elapsed;
+      setProgress(Math.min(100, (elapsed / PHOTO_DURATION_MS) * 100));
+      if (elapsed >= PHOTO_DURATION_MS) {
+        window.clearInterval(id);
+        handleNextRef.current();
+      }
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [initialStory, started, isPaused, currentIndex, materialIndex, currentMaterialType]);
 
   const handleTimeUpdate = () => {
     const video = videoRefs.current[activeSlot];
@@ -327,6 +378,20 @@ export const StoryViewerModal = ({
             const slot = slots[i];
             if (!slot?.url) return null;
             const active = i === activeSlot;
+            const slotClassName = active
+              ? 'w-full h-full object-cover object-center'
+              : 'absolute w-px h-px opacity-0 pointer-events-none';
+            if (slot.type === 'photo') {
+              return (
+                <img
+                  key={`slot-${i}`}
+                  src={slot.url}
+                  alt={currentStory.title}
+                  className={slotClassName}
+                  onError={active ? () => handleSlotError(i) : undefined}
+                />
+              );
+            }
             // Inactive slot stays 1px in the DOM instead of display:none:
             // hiding it lets the browser suspend the preload buffering.
             return (
@@ -342,11 +407,7 @@ export const StoryViewerModal = ({
                 playsInline
                 muted={active ? isMuted : true}
                 autoPlay={active && started}
-                className={
-                  active
-                    ? 'w-full h-full object-cover object-center'
-                    : 'absolute w-px h-px opacity-0 pointer-events-none'
-                }
+                className={slotClassName}
                 onTimeUpdate={active ? handleTimeUpdate : undefined}
                 onEnded={
                   active
@@ -472,7 +533,7 @@ export const StoryViewerModal = ({
                   {isPaused ? <Play className="w-4 h-4 fill-white" /> : <Pause className="w-4 h-4" />}
                 </button>
               ) : null}
-              {started ? (
+              {started && currentMaterialType === 'video' ? (
                 <button
                   onClick={() => setIsMuted(!isMuted)}
                   aria-label={isMuted ? 'Unmute' : 'Mute'}

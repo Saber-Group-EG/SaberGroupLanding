@@ -725,6 +725,23 @@ const ProjectDetail = () => {
                   </div>
                 </div>
               )}
+              {/* COMPANIES */}
+              {(project.companies || []).length > 0 && (
+                <div className="space-y-0.5 sm:space-y-1">
+                  <span className="text-[9.5px] sm:text-[10px] font-extrabold uppercase tracking-widest text-neutral-400 font-sans-en block">{t('companies', 'COMPANIES')}</span>
+                  <div className="space-y-0.5 text-xs sm:text-[13px] font-extrabold text-neutral-950 leading-snug">
+                    {project.companies.map((comp, i) => (
+                      <div key={i} className="flex items-center gap-1">
+                        {comp.logo && (
+                          <img src={comp.logo} alt="" className="w-4 h-4 sm:w-5 sm:h-5 rounded object-contain" />
+                        )}
+                        <span>{isArabic ? comp.nameAr : comp.nameEn}</span>
+                        {comp.field && <span className="text-neutral-500">({isArabic ? comp.fieldAr : comp.field})</span>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-3 pt-4 sm:pt-6 border-t border-neutral-200">

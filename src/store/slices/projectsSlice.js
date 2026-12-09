@@ -39,6 +39,11 @@ const transformProject = (raw) => {
   const videos = [];
   const mediaGroups = [];
 
+  // Filter companies: exclude isHidden=true
+  const companies = Array.isArray(raw.company)
+    ? raw.company.filter((c) => c && c.isHidden !== true)
+    : (raw.company && raw.company.isHidden !== true ? [raw.company] : []);
+
   if (Array.isArray(raw.material)) {
     raw.material.forEach((mat) => {
       const caption = resolveBilingual(mat.caption);
@@ -103,6 +108,9 @@ const transformProject = (raw) => {
   const fullMainCover = raw.fullMainCover || null;
   const galleryImages = photos.map((p) => p.url);
 
+  // Get first non-hidden company for backward compatibility
+  const firstCompany = companies[0] || null;
+
   return {
     id: raw._id,
     slug: getEnSlug(raw),
@@ -117,21 +125,33 @@ const transformProject = (raw) => {
     photos,
     videos,
     mediaGroups,
-    clientName: resolveBilingual(raw.company),
-    clientNameAr: raw.company?.ar || raw.company?.name?.ar || resolveBilingual(raw.company),
+    clientName: resolveBilingual(firstCompany),
+    clientNameAr: firstCompany?.name?.ar || resolveBilingual(firstCompany),
     hideClientName: raw.hideClientName === true,
     internalLayout: raw.internalLayout ?? null,
     insights: raw.insights || null,
-    client: (raw.company && typeof raw.company === 'object' && raw.company._id)
+    client: (firstCompany && typeof firstCompany === 'object' && firstCompany._id)
       ? {
-          id: raw.company._id,
-          nameEn: raw.company.name?.en || '',
-          nameAr: raw.company.name?.ar || '',
-          field: raw.company.field || '',
-          logo: raw.company.logo || '',
-          order: Number.isFinite(Number(raw.company.order)) ? Number(raw.company.order) : 999,
+          id: firstCompany._id,
+          nameEn: firstCompany.name?.en || '',
+          nameAr: firstCompany.name?.ar || '',
+          field: firstCompany.field || '',
+          logo: firstCompany.logo || '',
+          order: Number.isFinite(Number(firstCompany.order)) ? Number(firstCompany.order) : 999,
         }
       : null,
+    // Multiple companies support
+    companies: companies.map((c) => ({
+      id: c._id,
+      nameEn: c.name?.en || '',
+      nameAr: c.name?.ar || '',
+      field: c.field || '',
+      fieldAr: c.fieldAr || '',
+      logo: c.logo || '',
+      kind: c.kind || 'brand',
+      order: Number.isFinite(Number(c.order)) ? Number(c.order) : 999,
+      isHidden: c.isHidden === true,
+    })).sort((a, b) => a.order - b.order),
     locationAr: raw.location?.ar || (typeof raw.location === 'string' ? raw.location : ''),
     locationEn: raw.location?.en || (typeof raw.location === 'string' ? raw.location : ''),
     location: resolveBilingual(raw.location),
