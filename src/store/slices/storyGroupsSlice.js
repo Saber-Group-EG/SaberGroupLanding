@@ -94,6 +94,9 @@ const transformStoryGroup = (raw) => {
       fallbackThumbnail,
       caption,
       captionAr: mat.caption?.ar || mat.caption?.name?.ar || caption,
+      // Project info for multi-project story groups
+      projectId: mat.projectId,
+      projectName: mat.projectName,
     };
   });
 

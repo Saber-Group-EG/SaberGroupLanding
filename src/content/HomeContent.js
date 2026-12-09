@@ -333,6 +333,7 @@ const homeContent = {
         shotOn: 'Shot on ARRI Alexa • 24fps',
         share: 'Share',
         shareAlert: 'Story link copied to clipboard!',
+        fromProject: 'From project',
       },
       project: {
         caseStudy: 'CASE STUDY',
@@ -876,6 +877,7 @@ const homeContent = {
         shotOn: 'تم التصوير بـ ARRI Alexa • 24fps',
         share: 'مشاركة',
         shareAlert: 'تم نسخ رابط القصة!',
+        fromProject: 'من مشروع',
       },
       project: {
         caseStudy: 'دراسة حالة',

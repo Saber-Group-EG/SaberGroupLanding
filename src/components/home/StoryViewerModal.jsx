@@ -1,7 +1,9 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
+import { useSelector } from 'react-redux';
 import { X, ChevronLeft, ChevronRight, Pause, Play, Share2, Volume2, VolumeX, LoaderCircle } from 'lucide-react';
 import { useHomeCopy } from '../../i18n/hooks/useHomeCopy';
 import { getStoryInitials } from './useProjectStories';
+import { selectAllProjects } from '../../store/slices/projectsSlice';
 import {
   requestVideoPrefetch,
   nextStoryVideoUrls,
@@ -28,16 +30,15 @@ const buildSlotPlan = (storyList, pIdx, mIdx) => {
       const imageUrl = material.imageUrl || null;
       return { pIdx, mIdx: slotMIdx, type: 'photo', url: imageUrl, fullUrl: imageUrl };
     }
+    // Use original video URL directly to avoid CORS issues with Cloudflare
+    // transformation endpoint (/cdn-cgi/media/) which may not forward CORS headers.
+    // fullUrl is kept as the same URL for potential future fallback logic.
     return {
       pIdx,
       mIdx: slotMIdx,
       type: 'video',
-      // Play the small `-story` rendition when it exists; fullUrl keeps the
-      // original so an onError can repoint the element at the file that is
-      // known to be there (until the renditions are uploaded, every slot is
-      // effectively on the original).
-      url: material?.storyVideoUrl || material?.videoUrl || null,
-      fullUrl: material?.videoUrl || null,
+      url: material?.videoUrl || material?.storyVideoUrl || null,
+      fullUrl: material?.videoUrl || material?.storyVideoUrl || null,
     };
   };
   return [toSlot(mat, mIdx), nextM ? toSlot(nextM, mIdx + 1) : null];
@@ -84,11 +85,33 @@ export const StoryViewerModal = ({
   const [isBuffering, setIsBuffering] = useState(false);
 
   const currentStory = stories[currentIndex];
+  // Guard: if no current story (empty array or invalid index), return early
+  if (!currentStory) return null;
+
   const currentMaterial = currentStory?.materials?.[materialIndex] ?? null;
   const currentMaterialType = currentMaterial?.type === 'photo' ? 'photo' : 'video';
   // Tracked separately so the play effect can re-enter after a fallback swap
   // (rendition 404 → original) reloads the active element.
   const activeVideoUrl = slots[activeSlot]?.url ?? null;
+
+  // Get all projects from Redux to resolve projectId -> projectName
+  const allProjects = useSelector(selectAllProjects);
+
+  // Resolve project name client-side from projects Redux state
+  // (instead of relying on backend-provided projectName in story group API)
+  const currentMaterialProjectName = useMemo(() => {
+    if (!currentMaterial?.projectId) return null;
+    const project = allProjects.find((p) => p.id === currentMaterial.projectId);
+    if (!project) return null;
+    return {
+      ar: project.titleAr || project.titleEn || '',
+      en: project.titleEn || project.titleAr || '',
+    };
+  }, [currentMaterial?.projectId, allProjects]);
+
+  const displayTitle = currentMaterialProjectName
+    ? (copy.isArabic ? currentMaterialProjectName.ar : currentMaterialProjectName.en) || currentStory.title
+    : currentStory.title;
 
   // Audible autoplay can still be rejected by strict browsers (an onEnded
   // advance carries no user activation), so retry muted — but never flip the
@@ -515,10 +538,12 @@ export const StoryViewerModal = ({
               </div>
               <div className="min-w-0">
                 <h4 className="text-white font-bold text-sm leading-tight">
-                  {currentStory.title}
+                  {displayTitle}
                 </h4>
                 <p className="text-white/70 text-xs font-medium">
-                  {currentStory.category} • Saber Group
+                  {currentMaterialProjectName
+                    ? `${copy.modals.storyViewer.fromProject} · Saber Group`
+                    : `${currentStory.category} • Saber Group`}
                 </p>
               </div>
             </div>
