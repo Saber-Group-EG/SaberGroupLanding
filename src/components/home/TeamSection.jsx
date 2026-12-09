@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Sparkles, UserPlus } from 'lucide-react';
 import { useHomeCopy } from '../../i18n/hooks/useHomeCopy';
 import { PhotoViewer } from './PhotoViewer';
@@ -17,13 +17,6 @@ const useVisibleCount = () => {
   }, []);
   return count;
 };
-
-// Crew and talent in the order set by hand in the dashboard (the store already sorts by it);
-// people who worked with us before close the list, faded, in the same order.
-const orderTeam = (members) => [
-  ...members.filter((m) => m.kind === 'crew' || m.kind === 'talent'),
-  ...members.filter((m) => m.kind === 'former'),
-];
 
 const getMemberInitials = (name) =>
   String(name || '')
@@ -139,9 +132,9 @@ const MemberRow = ({ member, animate, hidden, onOpenPhoto }) => {
 
 export const TeamSection = ({ onJoinTeam, members = [], loading = false }) => {
   const copy = useHomeCopy();
-  // Each person's "On website" choice in the dashboard: crew and talent are listed, former
-  // members close the list faded, hidden people are left out.
-  const people = useMemo(() => orderTeam(members), [members]);
+  // Everyone in the exact order set by hand in the dashboard (the store sorts by it); former
+  // members stay where they were placed, faded; hidden people are left out.
+  const people = members;
   const showSkeletons = loading && people.length === 0;
   const visibleCount = useVisibleCount();
   const [expanded, setExpanded] = useState(false);
