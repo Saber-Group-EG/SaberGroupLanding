@@ -4,7 +4,7 @@ import { getProxiedCoverUrl } from '../../utils/imageProxy';
 import { storyRenditionUrl } from '../../utils/storyRendition';
 
 const STORY_GROUPS_API_URL = 'https://marketing-planner-tau.vercel.app/api/v1/story-groups/public';
-const CACHE_KEY = 'saber_storygroups_cache_v3';
+const CACHE_KEY = 'saber_storygroups_cache_v4';
 
 const loadFromCache = () => {
   try {
@@ -94,6 +94,9 @@ const transformStoryGroup = (raw) => {
       fallbackThumbnail,
       caption,
       captionAr: mat.caption?.ar || mat.caption?.name?.ar || caption,
+      // Source URL kept raw so the homepage can match the group to the project
+      // it was built from (projects expose the same original URLs).
+      url: mat.url,
       // Project info for multi-project story groups
       projectId: mat.projectId,
       projectName: mat.projectName,

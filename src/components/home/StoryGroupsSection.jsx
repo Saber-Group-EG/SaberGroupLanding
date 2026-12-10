@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { ChevronRight, ArrowRight, Play } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useHomeCopy } from '../../i18n/hooks/useHomeCopy';
@@ -98,91 +99,102 @@ export const StoryGroupsSection = ({ groups, loading, error, onSelectGroup, fall
                 : groups.map((group) => (
                     <div
                       key={group.id}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`${copy.storyGroups.openStory}: ${group.title}`}
-                      onClick={() => onSelectGroup(group)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault();
-                          onSelectGroup(group);
-                        }
-                      }}
-                      className="group relative flex-shrink-0 w-[164px] sm:w-[180px] aspect-[9/16] rounded-2xl overflow-hidden cursor-pointer shadow-sm hover:shadow-xl transition-all duration-300 transform motion-safe:hover:-translate-y-1 bg-neutral-950 select-none border border-neutral-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5192D] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+                      className="group relative flex-shrink-0 w-[164px] sm:w-[180px] aspect-[9/16] rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 transform motion-safe:hover:-translate-y-1 bg-neutral-950 select-none border border-neutral-200/60"
                     >
-                      {/* Placeholder beneath the image: shows when there is no
-                          thumbnail or the chosen URL fails to load. The faint
-                          play badge keeps that state reading as a deliberate
-                          "no preview" reel card rather than a broken one
-                          (group B's cover is extension-less and may fail the
-                          image proxy). */}
-                      <div className="absolute inset-0 bg-gradient-to-br from-neutral-800 to-neutral-950">
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <div className="w-14 h-14 rounded-full bg-white/5 border border-white/15 flex items-center justify-center">
-                            <Play className="w-6 h-6 text-white/30" />
+                      {/* Whole-card target that opens the reel. The project
+                          title above it is a real link, so the two actions
+                          stay separate for pointer and keyboard users. */}
+                      <button
+                        type="button"
+                        onClick={() => onSelectGroup(group)}
+                        aria-label={`${copy.storyGroups.openStory}: ${group.title}`}
+                        className="absolute inset-0 z-0 cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5192D] focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+                      />
+
+                      <div className="pointer-events-none absolute inset-0 z-[1]">
+                        {/* Placeholder beneath the image: shows when there is no
+                            thumbnail or the chosen URL fails to load. The faint
+                            play badge keeps that state reading as a deliberate
+                            "no preview" reel card rather than a broken one
+                            (group B's cover is extension-less and may fail the
+                            image proxy). */}
+                        <div className="absolute inset-0 bg-gradient-to-br from-neutral-800 to-neutral-950">
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <div className="w-14 h-14 rounded-full bg-white/5 border border-white/15 flex items-center justify-center">
+                              <Play className="w-6 h-6 text-white/30" />
+                            </div>
                           </div>
                         </div>
-                      </div>
 
-                      {/* Real Photographic Reel Cover — images only; these
-                          originals are tens of MB and must never mount a
-                          <video> inside the grid */}
-                      {group.thumbnail ? (
-                        <img
-                          src={group.thumbnail}
-                          alt={group.title}
-                          className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 motion-safe:group-hover:scale-105"
-                          loading="lazy"
-                          onError={(event) => handleThumbnailError(event, group)}
-                        />
-                      ) : null}
-
-                      {/* Top Reel Progress Bars: one segment per video in the group */}
-                      <div className="absolute top-3 start-3 end-3 flex items-center gap-1 z-10">
-                        {(group.materials || []).map((material) => (
-                          <div
-                            key={material.id}
-                            className="h-[2px] flex-1 rounded-full bg-white/40 group-hover:bg-white transition-colors"
+                        {/* Real Photographic Reel Cover — images only; these
+                            originals are tens of MB and must never mount a
+                            <video> inside the grid */}
+                        {group.thumbnail ? (
+                          <img
+                            src={group.thumbnail}
+                            alt={group.title}
+                            className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 motion-safe:group-hover:scale-105"
+                            loading="lazy"
+                            onError={(event) => handleThumbnailError(event, group)}
                           />
-                        ))}
-                      </div>
+                        ) : null}
 
-                      {/* Gradient Scrims */}
-                      <div className="absolute top-0 start-0 end-0 h-16 bg-gradient-to-b from-black/60 to-transparent pointer-events-none" />
-                      <div className="absolute bottom-0 start-0 end-0 h-32 bg-gradient-to-t from-black/95 via-black/60 to-transparent pointer-events-none" />
-
-                      {/* Bottom Avatar & Information */}
-                      <div className="absolute bottom-3 start-3 end-3 flex items-center gap-2.5 z-10">
-                        {/* Circle Avatar: cover art on top, initials underneath as fallback */}
-                        <div className="relative w-8 h-8 rounded-full border-2 border-white/90 bg-neutral-900/90 shadow-md flex items-center justify-center flex-shrink-0 text-white font-bold text-[9px] uppercase tracking-tighter">
-                          {getStoryInitials(group.title)}
-                          {group.avatarImage ? (
-                            <img
-                              src={group.avatarImage}
-                              alt=""
-                              loading="lazy"
-                              className="absolute inset-0 w-full h-full object-cover rounded-full"
-                              onError={(event) => {
-                                event.currentTarget.style.display = 'none';
-                              }}
+                        {/* Top Reel Progress Bars: one segment per video in the group */}
+                        <div className="absolute top-3 start-3 end-3 flex items-center gap-1 z-10">
+                          {(group.materials || []).map((material) => (
+                            <div
+                              key={material.id}
+                              className="h-[2px] flex-1 rounded-full bg-white/40 group-hover:bg-white transition-colors"
                             />
-                          ) : null}
+                          ))}
                         </div>
 
-                        {/* Text Details */}
-                        <div className="flex flex-col min-w-0">
-                          <span className="text-white/70 text-[10px] font-semibold uppercase tracking-wider truncate leading-tight">
-                            {copy.storyGroups.createdBy}
-                          </span>
-                          <span className="text-white font-bold text-xs tracking-tight truncate leading-tight group-hover:text-[#E5192D] transition-colors">
-                            {group.title}
-                          </span>
-                          <span className="text-white/80 text-[10px] font-medium truncate leading-tight mt-0.5">
-                            {group.subtitle ||
-                              (group.videosCount > 0
-                                ? `${copy.storyGroups.reelLabel} · ${group.videosCount} ${copy.storyGroups.videosLabel}`
-                                : `${copy.storyGroups.reelLabel} · ${group.photosCount} ${copy.storyGroups.photosLabel}`)}
-                          </span>
+                        {/* Gradient Scrims */}
+                        <div className="absolute top-0 start-0 end-0 h-16 bg-gradient-to-b from-black/60 to-transparent pointer-events-none" />
+                        <div className="absolute bottom-0 start-0 end-0 h-32 bg-gradient-to-t from-black/95 via-black/60 to-transparent pointer-events-none" />
+
+                        {/* Bottom Avatar & Information */}
+                        <div className="absolute bottom-3 start-3 end-3 flex items-center gap-2.5 z-10">
+                          {/* Circle Avatar: cover art on top, initials underneath as fallback */}
+                          <div className="relative w-8 h-8 rounded-full border-2 border-white/90 bg-neutral-900/90 shadow-md flex items-center justify-center flex-shrink-0 text-white font-bold text-[9px] uppercase tracking-tighter">
+                            {getStoryInitials(group.title)}
+                            {group.avatarImage ? (
+                              <img
+                                src={group.avatarImage}
+                                alt=""
+                                loading="lazy"
+                                className="absolute inset-0 w-full h-full object-cover rounded-full"
+                                onError={(event) => {
+                                  event.currentTarget.style.display = 'none';
+                                }}
+                              />
+                            ) : null}
+                          </div>
+
+                          {/* Text Details */}
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-white/70 text-[10px] font-semibold uppercase tracking-wider truncate leading-tight">
+                              {copy.storyGroups.createdBy}
+                            </span>
+                            {group.projectSlug ? (
+                              <Link
+                                to={`/portfolio/${group.projectSlug}`}
+                                className="pointer-events-auto relative z-20 text-white font-bold text-xs tracking-tight truncate leading-tight group-hover:text-[#E5192D] transition-colors hover:underline underline-offset-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5192D] focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-950"
+                              >
+                                {group.title}
+                              </Link>
+                            ) : (
+                              <span className="text-white font-bold text-xs tracking-tight truncate leading-tight">
+                                {group.title}
+                              </span>
+                            )}
+                            <span className="text-white/80 text-[10px] font-medium truncate leading-tight mt-0.5">
+                              {group.subtitle ||
+                                (group.videosCount > 0
+                                  ? `${copy.storyGroups.reelLabel} · ${group.videosCount} ${copy.storyGroups.videosLabel}`
+                                  : `${copy.storyGroups.reelLabel} · ${group.photosCount} ${copy.storyGroups.photosLabel}`)}
+                            </span>
+                          </div>
                         </div>
                       </div>
                     </div>

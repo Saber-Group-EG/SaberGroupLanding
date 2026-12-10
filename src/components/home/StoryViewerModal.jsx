@@ -89,9 +89,9 @@ export const StoryViewerModal = ({
   const [isBuffering, setIsBuffering] = useState(false);
 
   const currentStory = stories[currentIndex];
-  // Guard: if no current story (empty array or invalid index), return early
-  if (!currentStory) return null;
-
+  // Every hook below must run on every render, so the "nothing to show" exit
+  // lives after them (see the render guard near the JSX). Returning here would
+  // change the hook count the moment stories arrive.
   const currentMaterial = currentStory?.materials?.[materialIndex] ?? null;
   const currentMaterialType = currentMaterial?.type === 'photo' ? 'photo' : 'video';
   // Tracked separately so the play effect can re-enter after a fallback swap
@@ -126,8 +126,10 @@ export const StoryViewerModal = ({
     : null;
 
   const displayTitle = currentMaterialProjectName
-    ? (copy.isArabic ? currentMaterialProjectName.ar : currentMaterialProjectName.en) || currentStory.title
-    : currentStory.title;
+    ? (copy.isArabic ? currentMaterialProjectName.ar : currentMaterialProjectName.en) ||
+      currentStory?.title ||
+      ''
+    : currentStory?.title || '';
 
   const handleProjectTitleClick = () => {
     if (currentMaterialProject?.slug) {
