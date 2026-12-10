@@ -510,9 +510,9 @@ export const StoryViewerModal = ({
         </div>
 
         {/* Top Scrim */}
-        <div className="absolute top-0 start-0 end-0 h-28 bg-gradient-to-b from-black/80 via-black/40 to-transparent pointer-events-none" />
+        <div className="absolute top-0 start-0 end-0 h-28 bg-linear-to-b from-black/80 via-black/40 to-transparent pointer-events-none" />
         {/* Bottom Scrim */}
-        <div className="absolute bottom-0 start-0 end-0 h-44 bg-gradient-to-t from-black/95 via-black/60 to-transparent pointer-events-none" />
+        <div className="absolute bottom-0 start-0 end-0 h-44 bg-linear-to-t from-black/95 via-black/60 to-transparent pointer-events-none" />
 
         {/* Spinner for the active slot stalling after started; z-[5] keeps it
             above the video (auto z) but below the header/caption layers (z-10)
@@ -591,9 +591,7 @@ export const StoryViewerModal = ({
                     }}
                   >
                     {displayTitle}
-                    {currentMaterialProject?.slug && (
-                      <ExternalLink className="w-3 h-3 flex-shrink-0 opacity-60 hover:opacity-100 transition-opacity" aria-hidden="true" />
-                    )}
+                   
                   </span>
                 </h4>
                 <p className="text-white/70 text-xs font-medium">
