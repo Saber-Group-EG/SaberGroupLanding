@@ -320,3 +320,15 @@
 .team-scroll { scrollbar-width: thin; scrollbar-color: #3a3d42 transparent; }
 .team-scroll::-webkit-scrollbar { width: 6px; }
 .team-scroll::-webkit-scrollbar-thumb { background: #3a3d42; border-radius: 9px; }
+
+/* Trusted By: two endless rows. Two copies of each list, shifted by half. */
+@keyframes clients-slide { to { transform: translateX(-50%); } }
+@keyframes clients-slide-rtl { to { transform: translateX(50%); } }
+.clients-track { animation: clients-slide linear infinite; }
+[dir='rtl'] .clients-track { animation-name: clients-slide-rtl; }
+.clients-track-reverse { animation-direction: reverse; }
+.clients-lane:hover .clients-track,
+.clients-lane:focus-within .clients-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .clients-track { animation: none; }
+}
