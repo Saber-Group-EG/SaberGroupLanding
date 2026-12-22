@@ -10,22 +10,15 @@ export const CtaSection = ({ onOpenContact }) => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
 
           {/* Start Column: Heading */}
-          <div className="lg:col-span-6">
-            <h2 className="text-white font-black text-3xl sm:text-4xl lg:text-5xl tracking-tight leading-[1.1] uppercase">
-              {copy.cta.heading.map((line) => (
-                <span key={line} className="block">
-                  {line}
-                </span>
-              ))}
+          <div className="lg:col-span-12">
+            <h2 className="text-white font-black text-3xl sm:text-4xl lg:text-[clamp(28px,3.2vw,56px)] lg:whitespace-nowrap tracking-tight leading-[1.1] uppercase">
+              {copy.cta.heading.join(' ')}
             </h2>
           </div>
 
-          {/* Center Vertical Divider (visible on desktop) */}
-          <div className="hidden lg:block lg:col-span-1 h-20 w-[1px] bg-neutral-800 mx-auto" />
-
-          {/* End Column: Copy & Button */}
-          <div className="lg:col-span-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-            <p className="text-neutral-400 text-sm sm:text-base leading-relaxed max-w-xs">
+              {/* End Column: Copy & Button */}
+          <div className="lg:col-span-12 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+            <p className="text-neutral-400 text-sm sm:text-base leading-relaxed max-w-md">
               {copy.cta.text}
             </p>
 

@@ -51,21 +51,17 @@ export const WhatWeDoSection = ({ onLearnMore }) => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
 
           {/* Start Column: Heading */}
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-12">
             <div className="text-white/60 font-semibold text-xs tracking-[0.25em] uppercase mb-3">
               {copy.whatWeDo.eyebrow}
             </div>
-            <h2 className="text-white font-black text-4xl sm:text-5xl lg:text-6xl tracking-tight leading-[1.05] uppercase">
-              {copy.whatWeDo.heading.map((line) => (
-                <span key={line} className="block">
-                  {line}
-                </span>
-              ))}
+            <h2 className="text-white font-black text-4xl sm:text-5xl lg:text-[clamp(28px,3.4vw,60px)] lg:whitespace-nowrap tracking-tight leading-[1.05] uppercase">
+              {copy.whatWeDo.heading.join(' ')}
             </h2>
           </div>
 
           {/* End Column: 5 Services Icons & Labels */}
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-12">
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-6 sm:gap-4 items-center">
               {SERVICES_DATA.map((service) => {
                 const serviceCopy = copy.whatWeDo.services[service.id];

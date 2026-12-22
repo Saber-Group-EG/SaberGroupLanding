@@ -53,12 +53,8 @@ export const StoryGroupsSection = ({ groups, loading, error, onSelectGroup, fall
           {/* Start Column: Heading & Button */}
           <div className="lg:col-span-3 flex flex-col justify-between pt-1">
             <div>
-              <h2 className="text-[#111315] font-black text-4xl sm:text-5xl leading-[1.05] tracking-tight uppercase mb-3">
-                {copy.storyGroups.heading.map((line) => (
-                  <span key={line} className="block">
-                    {line}
-                  </span>
-                ))}
+              <h2 className="text-[#111315] font-black text-4xl sm:text-5xl lg:text-[clamp(24px,2.6vw,48px)] lg:whitespace-nowrap leading-[1.05] tracking-tight uppercase mb-3">
+                {copy.storyGroups.heading.join(' ')}
               </h2>
               <p className="text-neutral-500 text-xs sm:text-sm font-normal leading-relaxed mb-8 max-w-xs">
                 {copy.storyGroups.intro}

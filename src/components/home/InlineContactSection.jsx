@@ -131,12 +131,8 @@ export const InlineContactSection = () => {
               </div>
 
               <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-black text-white uppercase tracking-tight leading-[1.08]">
-                {contactCopy.headingLines.map((line) => (
-                  <span key={line} className="block">
-                    {line}
-                  </span>
-                ))}
-                <span className="text-[#E5192D] block">{contactCopy.headingAccent}</span>
+                {contactCopy.headingLines.join(' ')}
+                {' '}<span className="text-[#E5192D]">{contactCopy.headingAccent}</span>
               </h2>
 
               <p className="text-neutral-400 text-xs sm:text-sm mt-4 leading-relaxed max-w-sm">
@@ -401,8 +397,6 @@ export const InlineContactSection = () => {
                     <span>
                       {isSubmitting ? contactCopy.sending : contactCopy.submit}
                     </span>
-                  
-                    <span>{contactCopy.submit}</span>
                     <Send className={`w-3.5 h-3.5 ${isArabic ? '-scale-x-100' : ''}`} />
                   </button>
                 </div>

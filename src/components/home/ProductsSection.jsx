@@ -51,11 +51,7 @@ export const ProductsSection = ({ onOpenContact }) => {
               <span>{copy.products.eyebrow}</span>
             </div>
             <h2 className="text-[#111315] font-black text-4xl sm:text-5xl tracking-tight uppercase leading-[1.05]">
-              {copy.products.heading.map((line) => (
-                <span key={line} className="block">
-                  {line}
-                </span>
-              ))}
+              {copy.products.heading.join(' ')}
             </h2>
             <div className="w-8 h-1 bg-[#E5192D] my-4 rounded-full" />
             <p className="text-neutral-500 text-sm max-w-xl">
