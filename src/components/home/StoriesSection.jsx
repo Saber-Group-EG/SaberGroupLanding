@@ -46,11 +46,7 @@ export const StoriesSection = ({
           <div className="lg:col-span-3 flex flex-col justify-between pt-1">
             <div>
               <h2 className="text-[#111315] font-black text-4xl sm:text-5xl leading-[1.05] tracking-tight uppercase mb-3">
-                {copy.stories.heading.map((line) => (
-                  <span key={line} className="block">
-                    {line}
-                  </span>
-                ))}
+                {copy.stories.heading.join(' ')}
               </h2>
               <p className="text-neutral-500 text-xs sm:text-sm font-normal leading-relaxed mb-8 max-w-xs">
                 {copy.stories.intro}

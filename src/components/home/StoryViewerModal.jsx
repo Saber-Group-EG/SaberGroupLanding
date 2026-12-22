@@ -88,9 +88,8 @@ export const StoryViewerModal = ({
   // meaningful once started — the render gates on it, not the event handlers.
   const [isBuffering, setIsBuffering] = useState(false);
 
+  // May be undefined (empty list or stale index); the render bails out after all hooks run.
   const currentStory = stories[currentIndex];
-  // Guard: if no current story (empty array or invalid index), return early
-  if (!currentStory) return null;
 
   const currentMaterial = currentStory?.materials?.[materialIndex] ?? null;
   const currentMaterialType = currentMaterial?.type === 'photo' ? 'photo' : 'video';
@@ -126,8 +125,8 @@ export const StoryViewerModal = ({
     : null;
 
   const displayTitle = currentMaterialProjectName
-    ? (copy.isArabic ? currentMaterialProjectName.ar : currentMaterialProjectName.en) || currentStory.title
-    : currentStory.title;
+    ? (copy.isArabic ? currentMaterialProjectName.ar : currentMaterialProjectName.en) || currentStory?.title
+    : currentStory?.title;
 
   const handleProjectTitleClick = () => {
     if (currentMaterialProject?.slug) {

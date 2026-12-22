@@ -140,6 +140,8 @@ const Home = () => {
 
       <LatestProjectsSection />
 
+      <TeamSection onJoinTeam={handleJoinTeam} members={teamMembers} loading={castLoading} />
+
       <SelectedProjects
         onSelectProject={handleSelectProject}
         onViewAllProjects={handleViewAllProjects}
@@ -150,8 +152,6 @@ const Home = () => {
       <ProductsSection onOpenContact={() => setIsContactOpen(true)} />
 
       <StatsSection />
-
-      <TeamSection onJoinTeam={handleJoinTeam} members={teamMembers} loading={castLoading} />
 
       <JoinTeamBlocksSection onOpenApply={handleOpenApply} onApply={handleApplyToPosition} />
 
